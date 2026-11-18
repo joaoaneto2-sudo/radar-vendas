@@ -48,7 +48,7 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
   const maxDia = Math.max(1, ...d.porDia.map((b) => b.cents));
   const maxCaixa = Math.max(1, ...d.caixa.map((c) => c.noVencimentoCents));
   const ALT_DIA = 135;
-  const ALT_CAIXA = 140;
+  const ALT_CAIXA = d.dinheiro ? 70 : 140;
 
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: P.fundo, color: P.tinta, fontFamily: SANS }}>
@@ -157,6 +157,32 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
                 </div>
               ))}
             </div>
+          </Bloco>
+        ) : null}
+
+        {/* dinheiro que cai de verdade na conta até o próximo vencimento */}
+        {d.dinheiro ? (
+          <Bloco titulo={`DINHEIRO NA CONTA ${d.dinheiro.conta.toUpperCase()}`} nota={`o que cai de verdade até ${d.dinheiro.vence}`}>
+            <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+              {[
+                { r: "saldo hoje", v: d.dinheiro.saldo, cor: d.dinheiro.saldoNegativo ? P.alerta : P.tinta },
+                { r: `entra até ${d.dinheiro.vence}`, v: `+ ${d.dinheiro.entra}`, cor: P.salvia },
+                { r: `fatura ${d.dinheiro.nome}`, v: `− ${d.dinheiro.fatura}`, cor: P.couro },
+              ].map((x) => (
+                <div key={x.r} style={{ display: "flex", flexDirection: "column" }}>
+                  <div style={{ display: "flex", fontSize: 16, color: P.tintaFraca }}>{x.r}</div>
+                  <div style={{ display: "flex", fontFamily: SERIF, fontSize: 34, color: x.cor }}>{x.v}</div>
+                </div>
+              ))}
+              <div style={{ display: "flex", padding: "8px 16px", borderRadius: 14, background: d.dinheiro.ok ? P.salviaSuave : P.alertaSuave, color: d.dinheiro.ok ? P.salvia : P.alerta, fontSize: 24, fontWeight: 700 }}>
+                {d.dinheiro.resultado}
+              </div>
+            </div>
+            {d.dinheiro.porDiaAVista ? (
+              <div style={{ display: "flex", marginTop: 8, fontSize: 18, color: P.tintaSuave }}>
+                {`Para pagar em dia: ${d.dinheiro.porDiaAVista} por dia à vista nos ${d.dinheiro.dias} dias de venda · parcelado só cai em 30 dias`}
+              </div>
+            ) : null}
           </Bloco>
         ) : null}
       </div>

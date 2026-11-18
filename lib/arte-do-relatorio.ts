@@ -2,6 +2,7 @@ import { formatCentsBRL, type Cents } from "./finance/money";
 import { addDaysISO } from "./finance/dates";
 import { valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes } from "./meta-mensal";
+import { dinheiroNaConta, SALDO_DO_BANCO, type ParcelaAReceber } from "./dinheiro-na-conta";
 import { metaDosCartoes, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga } from "./meta-cartoes";
 
 // Dados da arte que vai junto com o relatório do dia no grupo (função pura, sem banco).
@@ -48,9 +49,29 @@ export interface DadosDaArte {
   porDia: BarraDoDia[];
   cartoes: LinhaDoCartaoNaArte[];
   caixa: PontoDoCaixa[];
+  dinheiro: DinheiroNaArte | null; // o que cai de verdade na conta até o próximo vencimento
 }
 
-export function dadosDaArte(vendas: VendaLinha[], dia: string, comissoes: ComissaoPaga[] = []): DadosDaArte {
+export interface DinheiroNaArte {
+  conta: string;
+  saldo: string;
+  saldoNegativo: boolean;
+  entra: string; // parcelas + vendas à vista previstas − comissões, até o vencimento
+  vence: string;
+  nome: string;
+  fatura: string;
+  resultado: string; // "faltam R$ x" ou "sobram R$ x"
+  ok: boolean;
+  porDiaAVista: string | null; // venda à vista por dia para pagar em dia
+  dias: number;
+}
+
+export function dadosDaArte(
+  vendas: VendaLinha[],
+  dia: string,
+  comissoes: ComissaoPaga[] = [],
+  parcelas: ParcelaAReceber[] | null = null
+): DadosDaArte {
   const ativa = (v: VendaLinha) => v.status !== "cancelada" && v.price_tier !== "atacado";
   const data = (v: VendaLinha) => String(v.sale_date).slice(0, 10);
   const doDia = vendas.filter((v) => ativa(v) && data(v) === dia);
@@ -78,7 +99,30 @@ export function dadosDaArte(vendas: VendaLinha[], dia: string, comissoes: Comiss
     }
   }
 
+  let dinheiro: DinheiroNaArte | null = null;
+  if (parcelas && dia >= SALDO_DO_BANCO.date) {
+    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: CARTOES, mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES });
+    const p = din.passos[0];
+    if (p) {
+      const inicio = p.noVencimentoCents - p.vendasAVistaCents - p.parcelasCents + p.comissoesCents;
+      dinheiro = {
+        conta: din.saldo.conta,
+        saldo: reaisArte(inicio),
+        saldoNegativo: inicio < 0,
+        entra: reaisArte(p.parcelasCents + p.vendasAVistaCents - p.comissoesCents),
+        vence: dataBR(p.vence),
+        nome: p.nome,
+        fatura: reaisArte(p.totalCents),
+        resultado: p.depoisDePagarCents >= 0 ? `sobram ${reaisArte(p.depoisDePagarCents)}` : `faltam ${reaisArte(-p.depoisDePagarCents)}`,
+        ok: p.depoisDePagarCents >= 0,
+        porDiaAVista: p.precisaAVistaPorDiaCents > 0 ? reaisArte(p.precisaAVistaPorDiaCents) : null,
+        dias: p.diasDeVenda,
+      };
+    }
+  }
+
   return {
+    dinheiro,
     titulo: `${DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()]}, ${dataBR(dia)}`,
     hojeValor: reaisArte(doDia.reduce((t, v) => t + valorVendido(v), 0)),
     hojeVendas: doDia.length,

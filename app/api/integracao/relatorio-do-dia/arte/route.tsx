@@ -36,13 +36,18 @@ export async function GET(req: NextRequest) {
 
   await ensureSchema();
   const vendas = await db.query(
-    `SELECT to_char(sale_date, 'YYYY-MM-DD') AS sale_date, sale_value, price_tier, status FROM sales`
+    `SELECT to_char(sale_date, 'YYYY-MM-DD') AS sale_date, sale_value, price_tier, status, payment_method FROM sales`
+  );
+  const parcelas = await db.query(
+    `SELECT to_char(p.due_date, 'YYYY-MM-DD') AS due_date, p.amount
+       FROM sale_payments p JOIN sales s ON s.id = p.sale_id
+      WHERE p.status = 'prevista' AND s.status = 'ativa' AND s.price_tier <> 'atacado'`
   );
   const despesas = await db.query(
     `SELECT to_char(expense_date, 'YYYY-MM-DD') AS expense_date, amount, category FROM expenses
       WHERE category = 'comissao_funcionarias'`
   );
-  const d = dadosDaArte(vendas.rows, dia, comissoesDasDespesas(despesas.rows));
+  const d = dadosDaArte(vendas.rows, dia, comissoesDasDespesas(despesas.rows), parcelas.rows);
 
   const [logo, couro, serif, sans, sansBold, display] = await Promise.all([
     comoDataUrl("logo-clara.png", "image/png"),
