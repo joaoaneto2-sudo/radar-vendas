@@ -3,6 +3,7 @@ import { addDaysISO } from "./finance/dates";
 import { valorBrutoDoAtacado, valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes, type DadosDaMeta } from "./meta-mensal";
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
+import { divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
 import { metaDosCartoes, comissoesDasDespesas, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga, type PagamentoFeito } from "./meta-cartoes";
 
 // Relatório do fim do dia que o Roberto posta no grupo do WhatsApp.
@@ -439,6 +440,12 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   linhas.push(...secaoDosCartoes(dados.vendas, dia, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS));
   linhas.push("");
 
+  // --- Para onde vai o que foi vendido (fundos e lucro), a partir de 30/11/2026
+  if (dia >= "2026-11-30") {
+    linhas.push(...secaoDaDivisao(divisaoDasVendas(dados.vendas, dia, comissoes), reais, dataBR));
+    linhas.push("");
+  }
+
   // --- Dinheiro na conta (o que cai de verdade)
   if (dados.saldo !== null) {
     const media = metaDosCartoes(dados.vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS).mediaPorDiaCents;
@@ -448,7 +455,7 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
       vendas: dados.vendas,
       parcelas: dados.aReceber,
       comissoes,
-      cartoes: CARTOES,
+      cartoes: [...CARTOES, ...contasDosFundos()],
       mediaPorDiaCents: media,
       inicio: INICIO_META_CARTOES,
     });

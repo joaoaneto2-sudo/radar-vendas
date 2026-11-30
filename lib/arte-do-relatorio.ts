@@ -2,6 +2,7 @@ import { formatCentsBRL, type Cents } from "./finance/money";
 import { addDaysISO } from "./finance/dates";
 import { valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes } from "./meta-mensal";
+import { contasDosFundos } from "./divisao-das-vendas";
 import { dinheiroNaConta, SALDO_DO_BANCO, type ParcelaAReceber } from "./dinheiro-na-conta";
 import { metaDosCartoes, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga } from "./meta-cartoes";
 
@@ -101,7 +102,7 @@ export function dadosDaArte(
 
   let dinheiro: DinheiroNaArte | null = null;
   if (parcelas && dia >= SALDO_DO_BANCO.date) {
-    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: CARTOES, mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES });
+    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: [...CARTOES, ...contasDosFundos()], mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES });
     const p = din.passos[0];
     if (p) {
       const inicio = p.noVencimentoCents - p.vendasAVistaCents - p.parcelasCents + p.comissoesCents;
