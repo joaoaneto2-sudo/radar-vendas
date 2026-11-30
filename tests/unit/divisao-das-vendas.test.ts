@@ -40,6 +40,6 @@ describe("divisão do que foi vendido", () => {
     expect(texto).toContain("🧮 *Para onde vai o que foi vendido*");
     expect(texto).toMatch(/Recompra 30%: R\$\s3\.000,00/);
     expect(texto).toMatch(/paga Claude R\$\s550,00 em 04\/12: faltam R\$\s50,00/);
-    expect(texto).toMatch(/\*Lucro:\* R\$\s5\.500,00 · metade de cada sócio: R\$\s2\.750,00/);
+    expect(texto).toMatch(/\*Lucro:\* R\$\s5\.500,00\n/);
   });
 });

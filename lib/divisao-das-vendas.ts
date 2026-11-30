@@ -114,7 +114,7 @@ export function secaoDaDivisao(d: DivisaoDasVendas, reais: (c: Cents) => string,
     }
   }
   if (d.comissoesCents > 0) l.push(`• Comissões das funcionárias: ${reais(d.comissoesCents)}`);
-  l.push(`• *Lucro:* ${reais(d.lucroCents)} · metade de cada sócio: ${reais(d.metadeCents)}`);
+  l.push(`• *Lucro:* ${reais(d.lucroCents)}`);
   l.push("_Fundos tirados do valor vendido; ainda sem a taxa da maquininha._");
   return l;
 }
