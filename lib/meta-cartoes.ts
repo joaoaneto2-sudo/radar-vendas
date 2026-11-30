@@ -57,8 +57,6 @@ export const CARTOES: Cartao[] = [
   { nome: "Santander", totalCents: toCents("13000.00"), parte: 0.9, vence: "2026-12-02", resto: true },
   // A Riachuelo de dezembro junta os 10% das vendas feitas depois do vencimento de novembro.
   { nome: "Riachuelo (dez)", totalCents: toCents("1853.16"), parte: 0.1, vence: "2026-12-13", desde: "2026-11-14" },
-  // João, 30/11/2026: assinatura do Claude R$ 550 vence dia 04; fundo de marketing com 5% de cada venda.
-  { nome: "Claude (fundo de marketing)", totalCents: toCents("550.00"), parte: 0.05, vence: "2026-12-04", desde: "2026-11-30" },
 ];
 
 /** Dias normais de trabalho: terça (2) a sábado (6). */

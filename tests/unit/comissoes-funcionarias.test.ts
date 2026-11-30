@@ -83,8 +83,7 @@ describe("pagamentos já feitos saem do caixa", () => {
   ];
   const vendas2 = [venda("2026-11-03", "4000"), venda("2026-11-14", "1000")];
   const m = metaDosCartoes(vendas2, "2026-11-14", CARTOES, INICIO_META_CARTOES, [{ date: "2026-11-14", cents: 6200 }], pagamentos);
-  const [riachuelo, santander] = m.cartoes;
-  const dez = m.cartoes.find((c) => c.nome === "Riachuelo (dez)")!;
+  const [riachuelo, santander, dez] = m.cartoes;
 
   it("caixa = vendido − comissões − pagamentos", () => {
     expect(m.vendidoCents).toBe(500000);
