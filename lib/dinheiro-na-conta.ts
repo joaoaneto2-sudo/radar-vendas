@@ -58,6 +58,7 @@ export function dinheiroNaConta(dados: {
   cartoes: Cartao[];
   mediaPorDiaCents: Cents;
   inicio: string;
+  frequencia?: number | null; // sem dia fixo: fração de dias trabalhados
 }): DinheiroNaConta {
   const saldo = dados.saldo ?? SALDO_DO_BANCO;
   const contam = dados.vendas.filter((v) => {
@@ -83,7 +84,7 @@ export function dinheiroNaConta(dados: {
   let desde = partida;
   const passos: PassoDoDinheiro[] = [];
   for (const c of [...dados.cartoes].sort((a, b) => a.vence.localeCompare(b.vence)).filter((x) => x.vence >= dados.dia)) {
-    const dias = diasDeVendaAte(desde, c.vence);
+    const dias = diasDeVendaAte(desde, c.vence, dados.frequencia ?? undefined);
     // Parcelas que caem depois do dia do saldo (1º intervalo) ou do vencimento anterior, até este.
     const de = passos.length ? desde : saldo.date;
     const parcelasCents = parcelas.filter((p) => p.d > de && p.d <= c.vence).reduce((t, p) => t + p.c, 0);
@@ -124,7 +125,7 @@ export function secaoDoDinheiro(d: DinheiroNaConta, reais: (c: Cents) => string,
         (p.depoisDePagarCents >= 0 ? `fica ${reais(p.depoisDePagarCents)} ✅` : `faltam ${reais(-p.depoisDePagarCents)} ⚠️`)
     );
     if (p.precisaAVistaPorDiaCents > 0) {
-      l.push(`  Para pagar em dia: ${reais(p.precisaAVistaPorDiaCents)} por dia em venda À VISTA nos ${p.diasDeVenda} dias de venda`);
+      l.push(`  Para pagar em dia: ${reais(p.precisaAVistaPorDiaCents)} por dia em venda À VISTA ${p.diasDeVenda === 1 ? "no 1 dia" : `nos ${p.diasDeVenda} dias`} de venda`);
     }
   }
   l.push("_Venda parcelada feita agora só cai a 1ª parcela daqui a 30 dias. Valores sem a taxa da maquininha._");

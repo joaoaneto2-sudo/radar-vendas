@@ -2,6 +2,7 @@ import { formatCentsBRL, type Cents } from "./finance/money";
 import { addDaysISO } from "./finance/dates";
 import { valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes } from "./meta-mensal";
+import { SEM_DIA_FIXO_DESDE } from "./finance/dias-de-trabalho";
 import { contasDosFundos } from "./divisao-das-vendas";
 import { dinheiroNaConta, SALDO_DO_BANCO, type ParcelaAReceber } from "./dinheiro-na-conta";
 import { metaDosCartoes, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga } from "./meta-cartoes";
@@ -50,7 +51,8 @@ export interface DadosDaArte {
   porDia: BarraDoDia[];
   cartoes: LinhaDoCartaoNaArte[];
   caixa: PontoDoCaixa[];
-  dinheiro: DinheiroNaArte | null; // o que cai de verdade na conta até o próximo vencimento
+  dinheiro: DinheiroNaArte | null;
+  semDiaFixo: boolean; // desde 30/11/2026 a Fernanda não tem dia fixo
 }
 
 export interface DinheiroNaArte {
@@ -87,7 +89,7 @@ export function dadosDaArte(
     porDia.push({
       dia: Number(d.slice(8, 10)),
       cents: doMes.filter((v) => data(v) === d).reduce((t, v) => t + valorVendido(v), 0),
-      folga: semana === 0 || semana === 1,
+      folga: dia >= SEM_DIA_FIXO_DESDE ? d < dia && doMes.every((v) => data(v) !== d) : semana === 0 || semana === 1,
     });
   }
 
@@ -102,7 +104,7 @@ export function dadosDaArte(
 
   let dinheiro: DinheiroNaArte | null = null;
   if (parcelas && dia >= SALDO_DO_BANCO.date) {
-    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: [...CARTOES, ...contasDosFundos()], mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES });
+    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: [...CARTOES, ...contasDosFundos()], mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES, frequencia: m.frequencia });
     const p = din.passos[0];
     if (p) {
       const inicio = p.noVencimentoCents - p.vendasAVistaCents - p.parcelasCents + p.comissoesCents;
@@ -124,6 +126,7 @@ export function dadosDaArte(
 
   return {
     dinheiro,
+    semDiaFixo: dia >= SEM_DIA_FIXO_DESDE,
     titulo: `${DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()]}, ${dataBR(dia)}`,
     hojeValor: reaisArte(doDia.reduce((t, v) => t + valorVendido(v), 0)),
     hojeVendas: doDia.length,

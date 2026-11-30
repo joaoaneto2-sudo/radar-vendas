@@ -2,6 +2,7 @@ import { formatCentsBRL, toCents, type Cents } from "./finance/money";
 import { addDaysISO } from "./finance/dates";
 import { valorBrutoDoAtacado, valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes, type DadosDaMeta } from "./meta-mensal";
+import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
 import { divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
 import { metaDosCartoes, comissoesDasDespesas, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga, type PagamentoFeito } from "./meta-cartoes";
@@ -114,8 +115,14 @@ export function ritmoDoMesDiario(vendas: VendaDoRelatorio[], dia: string): Ritmo
   // Dia trabalhado = dia com venda lançada (João, 12/11/2026: folga sem venda não conta).
   const diasTrabalhados = diasComVenda.size;
   let diasRestantes = 0;
+  let fimDoMes = dia;
   for (let d = addDaysISO(dia, 1); mesDe(d) === mes; d = addDaysISO(d, 1)) {
+    fimDoMes = d;
     if (DIAS_DE_TRABALHO.has(diaDaSemanaNum(d))) diasRestantes += 1;
+  }
+  // Sem dia fixo (desde 30/11/2026): os dias que faltam saem da frequência de trabalho do mês.
+  if (dia >= SEM_DIA_FIXO_DESDE) {
+    diasRestantes = diasPrevistosPelaFrequencia(dia, fimDoMes, frequenciaDeTrabalho(diasTrabalhados, `${dia.slice(0, 7)}-01`, dia));
   }
 
   const vendidoCents = varejo.reduce((t, v) => t + valorVendido(v), 0);
@@ -143,11 +150,19 @@ function secaoDoRitmo(vendas: VendaDoRelatorio[], dia: string): string[] {
   const r = ritmoDoMesDiario(vendas, dia);
   const reaisR = (c: Cents) => formatCentsBRL(c).replace(/ /g, " ");
   const linhas = ["📈 *Ritmo do mês*"];
-  const trabalhaHoje = DIAS_DE_TRABALHO.has(diaDaSemanaNum(dia)) || r.hojeCents > 0;
-  linhas.push(trabalhaHoje ? `• Hoje: ${reaisR(r.hojeCents)}` : "• Hoje: dia de folga, sem vendas");
+  if (dia >= SEM_DIA_FIXO_DESDE) {
+    linhas.push(r.hojeCents > 0 ? `• Hoje: ${reaisR(r.hojeCents)}` : "• Hoje: nenhuma venda lançada (não conta como dia trabalhado)");
+  } else {
+    const trabalhaHoje = DIAS_DE_TRABALHO.has(diaDaSemanaNum(dia)) || r.hojeCents > 0;
+    linhas.push(trabalhaHoje ? `• Hoje: ${reaisR(r.hojeCents)}` : "• Hoje: dia de folga, sem vendas");
+  }
   linhas.push(`• Média por dia: ${reaisR(r.mediaPorDiaCents)} (${r.diasTrabalhados} dia${r.diasTrabalhados === 1 ? "" : "s"} de trabalho)`);
   linhas.push(`• Ticket médio: ${reaisR(r.ticketMedioCents)} (${r.vendas} venda${r.vendas === 1 ? "" : "s"})`);
-  linhas.push("_Dia trabalhado = dia com venda lançada. Para frente, contam terça a sábado._");
+  linhas.push(
+    dia >= SEM_DIA_FIXO_DESDE
+      ? "_Dia trabalhado = dia com venda lançada. Sem dia fixo: para frente, conta a frequência com que a Fernanda tem trabalhado._"
+      : "_Dia trabalhado = dia com venda lançada. Para frente, contam terça a sábado._"
+  );
   return linhas;
 }
 
@@ -178,7 +193,11 @@ export function secaoDosCartoes(
       .map((c) => `${c.diasDeVenda} dia${c.diasDeVenda === 1 ? "" : "s"} de venda até ${dataBR(c.vence)}`)
       .join(" e ");
     if (falta) linhas.push(`• Faltam ${falta}`);
-    linhas.push("_Obs.: metas, média e tendência consideram que não trabalhamos domingo nem segunda; dia sem venda (folga) não entra na média._");
+    linhas.push(
+      m.frequencia !== null
+        ? `_Obs.: a Fernanda não tem dia fixo: dia de venda = dia trabalhado (dia com venda lançada). Os dias que faltam são estimados pela frequência até agora: ${m.diasTrabalhados} de ${Math.round(m.diasTrabalhados / Math.max(m.frequencia, 0.0001))} dias._`
+        : "_Obs.: metas, média e tendência consideram que não trabalhamos domingo nem segunda; dia sem venda (folga) não entra na média._"
+    );
   }
   const previsao = (saldo: Cents) => (saldo >= 0 ? `sobram ${reaisR(saldo)} ✅` : `faltam ${reaisR(-saldo)} ⚠️`);
   for (const c of m.cartoes) {
@@ -194,7 +213,7 @@ export function secaoDosCartoes(
       linhas.push(`• Falta guardar: ${reaisR(c.faltaGuardarCents)}`);
       linhas.push(
         c.diasDeVenda > 0
-          ? `• Meta: vender ${reaisR(c.precisaVenderCents)} · ${reaisR(c.precisaPorDiaCents)} por dia nos ${dias(c.diasDeVenda)}`
+          ? `• Meta: vender ${reaisR(c.precisaVenderCents)} · ${reaisR(c.precisaPorDiaCents)} por dia ${c.diasDeVenda === 1 ? "no" : "nos"} ${dias(c.diasDeVenda)}`
           : `• Meta: vender ${reaisR(c.precisaVenderCents)} até as 20h de hoje ⚠️`
       );
       linhas.push(
@@ -213,7 +232,7 @@ export function secaoDosCartoes(
     );
     linhas.push(
       s.precisaVenderCents > 0
-        ? `• Meta: vender ${reaisR(s.precisaVenderCents)} até ${dataBR(s.ultimoVence)} · ${reaisR(s.precisaPorDiaCents)} por dia nos ${dias(s.diasDeVenda)}`
+        ? `• Meta: vender ${reaisR(s.precisaVenderCents)} até ${dataBR(s.ultimoVence)} · ${reaisR(s.precisaPorDiaCents)} por dia ${s.diasDeVenda === 1 ? "no" : "nos"} ${dias(s.diasDeVenda)}`
         : "• O caixa já cobre as duas faturas ✅"
     );
     linhas.push(
@@ -448,7 +467,8 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
 
   // --- Dinheiro na conta (o que cai de verdade)
   if (dados.saldo !== null) {
-    const media = metaDosCartoes(dados.vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS).mediaPorDiaCents;
+    const mm = metaDosCartoes(dados.vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS);
+    const media = mm.mediaPorDiaCents;
     const din = dinheiroNaConta({
       dia,
       saldo: dados.saldo,
@@ -458,6 +478,7 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
       cartoes: [...CARTOES, ...contasDosFundos()],
       mediaPorDiaCents: media,
       inicio: INICIO_META_CARTOES,
+      frequencia: mm.frequencia,
     });
     if (dados.saldo || dia >= din.saldo.date) {
       linhas.push(...secaoDoDinheiro(din, reais, dataBR));

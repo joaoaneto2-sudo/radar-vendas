@@ -65,3 +65,19 @@ describe("relatório mostra o dinheiro na conta", () => {
     expect(texto).toContain("por dia em venda À VISTA");
   });
 });
+
+describe("sem dia fixo (desde 30/11/2026)", async () => {
+  const { metaDosCartoes } = await import("../../lib/meta-cartoes");
+  const { frequenciaDeTrabalho, diasPrevistosPelaFrequencia } = await import("../../lib/finance/dias-de-trabalho");
+  it("frequência = dias com venda ÷ dias corridos", () => {
+    expect(frequenciaDeTrabalho(12, "2026-11-01", "2026-11-30")).toBeCloseTo(0.4);
+    expect(diasPrevistosPelaFrequencia("2026-11-30", "2026-12-13", 0.4)).toBe(5); // 13 dias corridos × 0,4
+  });
+  it("a meta conta os dias que faltam pela frequência, inclusive domingo e segunda", () => {
+    const vs = ["2026-11-03", "2026-11-10", "2026-11-17"].map((d) => ({ sale_date: d, sale_value: "1000", price_tier: "varejo", status: "ativa" }));
+    const m = metaDosCartoes(vs, "2026-11-30");
+    expect(m.frequencia).toBeCloseTo(3 / 30);
+    const santander = m.cartoes.find((c) => c.nome === "Santander")!;
+    expect(santander.diasDeVenda).toBe(0); // 2 dias corridos × 0,1
+  });
+});

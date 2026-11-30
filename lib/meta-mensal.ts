@@ -1,4 +1,5 @@
 // Meta do mês: o que precisamos pagar até o dia 30, e como estamos para chegar lá.
+import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 // Funções puras, sem banco: dá para testar com números conhecidos.
 //
 // Meta do mês = fatura do cartão (só reposição e despesa da empresa) + despesas avulsas.
@@ -230,7 +231,12 @@ export function ritmoDoMes(dados: DadosDaMeta, ticketMedioCents: Cents): Ritmo {
   );
   const diasTrabalhados = diasComVenda.size;
   const base = Math.max(diasTrabalhados, 1);
-  const diasRestantes = dados.hoje < alvo ? diasDeTrabalhoEntre(dados.hoje, alvo) : 0;
+  const diasRestantes =
+    dados.hoje >= alvo
+      ? 0
+      : dados.hoje >= SEM_DIA_FIXO_DESDE
+        ? diasPrevistosPelaFrequencia(dados.hoje, alvo, frequenciaDeTrabalho(diasTrabalhados, `${mes.slice(0, 7)}-01`, dados.hoje))
+        : diasDeTrabalhoEntre(dados.hoje, alvo);
   const mediaVenda = Math.round(vendido / base);
   const mediaEntrada = Math.round(entrou / base);
   const falta = Math.max(meta - entrou, 0);

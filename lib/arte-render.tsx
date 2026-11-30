@@ -83,7 +83,7 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
         </div>
 
         {/* gráfico: vendas por dia */}
-        <Bloco titulo={`VENDAS POR DIA · ${d.mesNome.toUpperCase()}`} nota="domingo e segunda em rosé">
+        <Bloco titulo={`VENDAS POR DIA · ${d.mesNome.toUpperCase()}`} nota={d.semDiaFixo ? "dias sem venda em rosé" : "domingo e segunda em rosé"}>
           <div style={{ display: "flex", alignItems: "flex-end", height: ALT_DIA + 44, gap: 4 }}>
             {d.porDia.map((b) => {
               const h = b.cents > 0 ? Math.max(6, Math.round((b.cents / maxDia) * ALT_DIA)) : 3;
@@ -188,7 +188,7 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
       </div>
 
       <div style={{ display: "flex", marginTop: "auto", padding: "0 52px 22px", justifyContent: "space-between", fontSize: 16, color: P.tintaFraca }}>
-        <div style={{ display: "flex" }}>Média por dia com venda · domingo e segunda não contam · caixa = valor vendido</div>
+        <div style={{ display: "flex" }}>{d.semDiaFixo ? "Média por dia trabalhado (dia com venda) · sem dia fixo · caixa = valor vendido" : "Média por dia com venda · domingo e segunda não contam · caixa = valor vendido"}</div>
         <div style={{ display: "flex", color: P.ouro, letterSpacing: 2 }}>RADAR DE VENDAS</div>
       </div>
     </div>

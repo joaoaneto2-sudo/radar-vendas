@@ -1,5 +1,6 @@
 import { toCents, type Cents } from "./finance/money";
 import { addDaysISO } from "./finance/dates";
+import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 import { valorVendido, type VendaLinha } from "./dashboard";
 
 // Meta dos cartões (regras do João em 11/11/2026).
@@ -64,7 +65,9 @@ const DIAS_DE_TRABALHO = new Set([2, 3, 4, 5, 6]);
 const diaDaSemana = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 
 /** Dias de venda depois de `dia` até `vence`, contando o próprio vencimento (dinheiro até as 20h). */
-export function diasDeVendaAte(dia: string, vence: string): number {
+export function diasDeVendaAte(dia: string, vence: string, frequencia?: number): number {
+  // Sem dia fixo (desde 30/11/2026): pela frequência de trabalho, em dias corridos.
+  if (frequencia !== undefined) return diasPrevistosPelaFrequencia(dia, vence, frequencia);
   let n = 0;
   for (let d = addDaysISO(dia, 1); d <= vence; d = addDaysISO(d, 1)) {
     if (DIAS_DE_TRABALHO.has(diaDaSemana(d))) n += 1; // a Fernanda não trabalha domingo nem segunda
@@ -125,6 +128,7 @@ export interface MetaDosCartoes {
   vendas: number;
   mediaPorDiaCents: Cents; // média vendida por dia trabalhado desde o início
   diasTrabalhados: number;
+  frequencia: number | null; // fração de dias trabalhados (sem dia fixo, desde 30/11/2026); null = terça a sábado
   cartoes: SituacaoDoCartao[];
   sugestao: SugestaoCaixaUnico | null; // null quando o primeiro cartão já venceu
   projecaoDoCaixa: PassoDoCaixa[]; // pagando cada fatura inteira no vencimento, vendendo na média
@@ -165,6 +169,7 @@ export function metaDosCartoes(
   // João, 28/11/2026: dia trabalhado = dia com venda; a média é o VENDIDO dividido pelos dias trabalhados
   // (antes era o caixa da meta, já sem comissões e faturas pagas, o que puxava a média para baixo).
   const mediaPorDiaCents = diasTrabalhados > 0 ? Math.round(vendidoCents / diasTrabalhados) : 0;
+  const frequencia = dia >= SEM_DIA_FIXO_DESDE ? frequenciaDeTrabalho(diasTrabalhados, inicio, dia) : undefined;
   const previsto = (dias: number) => acumuladoCents + mediaPorDiaCents * dias;
   const ordem = [...cartoes].sort((a, b) => a.vence.localeCompare(b.vence));
 
@@ -180,7 +185,7 @@ export function metaDosCartoes(
     const precisaVenderCents = c.parte > 0 ? Math.ceil(faltaGuardarCents / c.parte) : 0;
     // Os dias de venda desta fatura começam no maior entre amanhã e o "desde" dela.
     const aPartir = desde > dia ? addDaysISO(desde, -1) : dia;
-    const diasDeVenda = diasDeVendaAte(aPartir, c.vence);
+    const diasDeVenda = diasDeVendaAte(aPartir, c.vence, frequencia);
     const previstoNoVencimento = acumuladoDoCartao + mediaPorDiaCents * diasDeVenda;
     return {
       nome: c.nome,
@@ -224,7 +229,7 @@ export function metaDosCartoes(
   let caixa = acumuladoCents - ordem.filter((c) => c.vence < dia && !pagaPorLancamento(c)).reduce((t, c) => t + c.totalCents, 0);
   let desdeODia = dia;
   for (const c of ordem.filter((x) => x.vence >= dia)) {
-    const diasDeVenda = diasDeVendaAte(desdeODia, c.vence);
+    const diasDeVenda = diasDeVendaAte(desdeODia, c.vence, frequencia);
     const entraCents = mediaPorDiaCents * diasDeVenda;
     const noVencimentoCents = caixa + entraCents;
     const depoisDePagarCents = noVencimentoCents - c.totalCents;
@@ -239,7 +244,7 @@ export function metaDosCartoes(
     const ultimo = ordem[1];
     const totalFaturas = primeiro.totalCents + ultimo.totalCents;
     const precisaVenderCents = Math.max(0, totalFaturas - acumuladoCents);
-    const diasDeVenda = diasDeVendaAte(dia, ultimo.vence);
+    const diasDeVenda = diasDeVendaAte(dia, ultimo.vence, frequencia);
     sugestao = {
       primeiro: primeiro.nome,
       primeiroCoberto: acumuladoCents >= primeiro.totalCents,
@@ -255,7 +260,7 @@ export function metaDosCartoes(
     };
   }
 
-  return { inicio, vendidoCents, comissoesCents, pagamentos, pagamentosCents, acumuladoCents, vendas: contam.length, mediaPorDiaCents, diasTrabalhados, cartoes: situacoes, sugestao, projecaoDoCaixa };
+  return { inicio, vendidoCents, comissoesCents, pagamentos, pagamentosCents, acumuladoCents, vendas: contam.length, mediaPorDiaCents, diasTrabalhados, frequencia: frequencia ?? null, cartoes: situacoes, sugestao, projecaoDoCaixa };
 }
 
 /** Comissões pagas às funcionárias, a partir das despesas (categoria comissao_funcionarias). */
