@@ -66,7 +66,7 @@ export function validarLote(corpo: unknown): { ok: true; itens: ItemDoLote[] } |
     if (custo !== null && (!Number.isFinite(custo) || custo <= 0)) return { ok: false, message: `Peça ${n} (${nome}): custo inválido.` };
     const categoria = typeof it.categoria === "string" ? it.categoria : "";
     if (!CATEGORIAS.includes(categoria)) return { ok: false, message: `Peça ${n} (${nome}): categoria inválida.` };
-    const urlOk = (v: string) => /^(\/estoque\/|https?:\/\/)/i.test(v);
+    const urlOk = (v: string) => /^(\/estoque\/|\/api\/foto\/\d+$|https?:\/\/)/i.test(v); // /api/foto/<id> = foto guardada no banco
     let principal: string | undefined;
     if (it.fotoPrincipal !== undefined && it.fotoPrincipal !== null && it.fotoPrincipal !== "") {
       principal = typeof it.fotoPrincipal === "string" ? it.fotoPrincipal.trim() : "";
@@ -177,7 +177,8 @@ export async function importarLote(db: Pick<Pool, "connect">, itens: ItemDoLote[
       if (existente) {
         id = existente.id;
         await client.query(
-          `UPDATE products SET photo_url = COALESCE($1, photo_url), catalog_photo = COALESCE($2::jsonb, catalog_photo), show_catalog = true,
+          `UPDATE products SET photo_url = COALESCE($1, photo_url), catalog_photo = COALESCE($2::jsonb, catalog_photo),
+                 show_catalog = CASE WHEN validacao = 'saiu' THEN show_catalog ELSE true END, -- peça marcada com X na Validação de Estoque não volta ao catálogo
                  foto_origem = COALESCE($3, foto_origem) WHERE id = $4`,
           [it.fotoPrincipal ?? null, foto, it.fotoOrigem ?? null, id]
         );

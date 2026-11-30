@@ -47,7 +47,7 @@ describe("meta dos cartões desconta as comissões", () => {
     expect(m.vendidoCents).toBe(212900);
     expect(m.comissoesCents).toBe(42000);
     expect(m.acumuladoCents).toBe(170900);
-    expect(m.mediaPorDiaCents).toBe(85450);
+    expect(m.mediaPorDiaCents).toBe(106450); // 28/11/2026: média = vendido (212.900) ÷ 2 dias trabalhados
   });
   it("cada fatura desconta só as comissões do período dela", () => {
     const dez = m.cartoes.find((c) => c.nome === "Riachuelo (dez)")!;

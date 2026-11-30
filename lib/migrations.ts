@@ -815,6 +815,47 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    id: "024",
+    name: "validacao de estoque pela Fernanda: tem ou saiu, quando, e o estado de antes para o voltar",
+    statements: [
+      `ALTER TABLE products ADD COLUMN IF NOT EXISTS validacao TEXT CHECK (validacao IN ('tem', 'saiu'))`,
+      `ALTER TABLE products ADD COLUMN IF NOT EXISTS validado_em TIMESTAMPTZ`,
+      `ALTER TABLE products ADD COLUMN IF NOT EXISTS validacao_antes JSONB`,
+    ],
+  },
+  {
+    id: "025",
+    name: "fotos guardadas no proprio banco (o deposito de fotos da Vercel foi bloqueado em 19/11/2026)",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS fotos_guardadas (
+        id BIGSERIAL PRIMARY KEY,
+        conteudo BYTEA NOT NULL,
+        tipo TEXT NOT NULL DEFAULT 'image/jpeg',
+        tamanho INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+    ],
+  },
+  {
+    id: "026",
+    name: "catalogos montados pela Fernanda na tela Montar Catalogo (capa, pecas na ordem), para o Criar catalogo abrir pronto",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS modelos_catalogo (
+        id SERIAL PRIMARY KEY,
+        nome TEXT NOT NULL,
+        capa TEXT NOT NULL,
+        pecas JSONB NOT NULL,
+        tipos JSONB NOT NULL DEFAULT '[]'::jsonb,
+        fabricantes JSONB NOT NULL DEFAULT '[]'::jsonb,
+        criado_por TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`,
+    ],
+  },
+
+
+
 ];
 
 // Número qualquer, só para "reservar a vez" quando duas cópias do site ligarem

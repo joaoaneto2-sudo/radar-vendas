@@ -162,7 +162,9 @@ export function metaDosCartoes(
   const acumuladoCents = vendidoCents - comissoesCents - pagamentosCents;
   const diasComVenda = new Set(contam.map((v) => String(v.sale_date).slice(0, 10)));
   const diasTrabalhados = diasTrabalhadosDesde(inicio, dia, diasComVenda);
-  const mediaPorDiaCents = diasTrabalhados > 0 ? Math.round(acumuladoCents / diasTrabalhados) : 0;
+  // João, 28/11/2026: dia trabalhado = dia com venda; a média é o VENDIDO dividido pelos dias trabalhados
+  // (antes era o caixa da meta, já sem comissões e faturas pagas, o que puxava a média para baixo).
+  const mediaPorDiaCents = diasTrabalhados > 0 ? Math.round(vendidoCents / diasTrabalhados) : 0;
   const previsto = (dias: number) => acumuladoCents + mediaPorDiaCents * dias;
   const ordem = [...cartoes].sort((a, b) => a.vence.localeCompare(b.vence));
 

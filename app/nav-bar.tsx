@@ -11,7 +11,10 @@ type Icone = "inicio" | "venda" | "relatorio" | "cadastros" | "financeiro" | "re
 const GRUPOS: { titulo: string; itens: { href: string; rotulo: string; icone: Icone }[] }[] = [
   {
     titulo: "Catálogo",
-    itens: [{ href: "/cadastros/catalogo", rotulo: "Criar catálogo", icone: "catalogo" }],
+    itens: [
+      { href: "/cadastros/catalogo", rotulo: "Criar catálogo", icone: "catalogo" },
+      { href: "/montar-catalogo", rotulo: "Montar Catálogo (Fernanda)", icone: "catalogo" },
+    ],
   },
   {
     titulo: "Vendas",
@@ -26,6 +29,7 @@ const GRUPOS: { titulo: string; itens: { href: string; rotulo: string; icone: Ic
     itens: [
       { href: "/cadastros", rotulo: "Produtos e cadastros", icone: "cadastros" },
       { href: "/atualizar-pastas", rotulo: "Atualizar pelas pastas", icone: "cadastros" },
+      { href: "/validar-estoque", rotulo: "Validação de Estoque", icone: "cadastros" },
     ],
   },
   {
@@ -63,8 +67,10 @@ const CAMINHOS: Record<string, [string, string]> = {
   "/importar-catalogo": ["Cadastros", "Importar catálogo"],
   "/importar-pecas": ["Cadastros", "Importar peças"],
   "/atualizar-pastas": ["Cadastros", "Atualizar pelas pastas"],
+  "/validar-estoque": ["Cadastros", "Validação de Estoque"],
   "/importar-lote": ["Cadastros", "Subir peças das pastas"],
   "/cadastros/catalogo": ["Catálogo", "Criar catálogo"],
+  "/montar-catalogo": ["Catálogo", "Montar Catálogo (Fernanda)"],
   "/catalogo-pdf": ["Catálogo", "Baixar o PDF"],
   "/financeiro": ["Financeiro", "Painel"],
   "/financeiro/recebimentos": ["Financeiro", "Recebimentos"],
@@ -87,7 +93,9 @@ const BARRA_DE_BAIXO: { href: string; rotulo: string; icone: Icone }[] = [
 
 const MAIS = [
   { href: "/cadastros/catalogo", rotulo: "Criar catálogo" },
+  { href: "/montar-catalogo", rotulo: "Montar Catálogo (Fernanda)" },
   { href: "/atualizar-pastas", rotulo: "Atualizar pelas pastas" },
+  { href: "/validar-estoque", rotulo: "Validação de Estoque" },
   { href: "/importar-vendas", rotulo: "Importar vendas" },
   { href: "/financeiro", rotulo: "Painel financeiro" },
   { href: "/financeiro/recebimentos", rotulo: "Recebimentos" },
@@ -213,6 +221,9 @@ export default function NavBar() {
       : href === "/cadastros/catalogo"
         ? pathname === href || pathname === "/catalogo-pdf"
         : pathname === href;
+
+  // Tela da Fernanda: só a foto e os botões, sem menu.
+  if (pathname === "/validar-estoque" || pathname === "/montar-catalogo") return null;
 
   if (naEntrada) {
     return (
