@@ -14,7 +14,8 @@ import { urlDaImagem } from "@/lib/catalogo-imagem";
 type Passo = "capa" | "tipos" | "fornecedores" | "pecas" | "ordem" | "enviar" | "pronto";
 type Estado = { passo: Passo; capa: string; tipos: string[]; fornecedores: string[]; vistas: number[]; escolhidas: number[]; nome: string };
 
-const CHAVE = "radar-montar-catalogo";
+// v2 (02/12/2026): começa do zero no celular da Fernanda, com as peças da compra de 30/11.
+const CHAVE = "radar-montar-catalogo-v2";
 const INICIAL: Estado = { passo: "capa", capa: CAPAS[0], tipos: [], fornecedores: [], vistas: [], escolhidas: [], nome: "" };
 const SEM_FORNECEDOR = "Sem fornecedor";
 const ORDEM_DOS_TIPOS = ["Brincos", "Colares e Correntes", "Pulseiras", "Anéis", "Pingentes", "Conjuntos", "Outros"];
