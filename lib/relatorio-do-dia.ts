@@ -5,6 +5,7 @@ import { mesDe, nomeDoMes, type DadosDaMeta } from "./meta-mensal";
 import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
 import { periodoDoCaixa } from "./periodo-do-caixa";
+import { secaoDasPerguntas } from "./perguntas-do-estoque";
 import { FUNDOS_DA_VENDA, divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
 import { metaDosCartoes, comissoesDasDespesas, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga, type PagamentoFeito } from "./meta-cartoes";
 
@@ -536,6 +537,12 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   if (dados.clientes) {
     linhas.push("");
     linhas.push(...secaoDeClientes(dados.clientes, dados.vendas, dia));
+  }
+
+  const perguntas = secaoDasPerguntas(dia);
+  if (perguntas.length > 0) {
+    linhas.push("");
+    linhas.push(...perguntas);
   }
 
   linhas.push("");

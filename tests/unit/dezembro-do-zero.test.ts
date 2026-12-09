@@ -42,3 +42,16 @@ describe("dezembro começa do zero (Fernanda, 06/12)", () => {
     expect(texto).toMatch(/Saldo informado em 01\/12: R\$\s0,00/);
   });
 });
+
+describe("perguntas do estoque no fim do relatório", () => {
+  const rel = (dia: string) => montarRelatorioDoDia({ dia, vendas, aReceber: [], meta: { hoje: dia, partes: [], despesas, vendas, entradas: [] } });
+  it("aparecem de 08/12 em diante, antes do rodapé", () => {
+    const t = rel("2026-12-08");
+    expect(t).toContain("❓ *Perguntas para a Fernanda (estoque)*");
+    expect(t).toMatch(/\n5\. Tem alguma peça fora da loja/);
+    expect(t.indexOf("❓")).toBeLessThan(t.indexOf("_Enviado automaticamente"));
+  });
+  it("não aparecem antes", () => {
+    expect(rel("2026-12-07")).not.toContain("❓");
+  });
+});
