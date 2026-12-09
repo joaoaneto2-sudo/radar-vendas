@@ -1,4 +1,5 @@
 import { formatCentsBRL, type Cents } from "./finance/money";
+import { periodoDoCaixa } from "./periodo-do-caixa";
 import { addDaysISO } from "./finance/dates";
 import { valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes } from "./meta-mensal";
@@ -80,7 +81,8 @@ export function dadosDaArte(
   const doDia = vendas.filter((v) => ativa(v) && data(v) === dia);
   const mes = mesDe(dia);
   const doMes = vendas.filter((v) => ativa(v) && mesDe(data(v)) === mes && data(v) <= dia);
-  const m = metaDosCartoes(vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, PAGAMENTOS_FEITOS);
+  const per = periodoDoCaixa(dia);
+  const m = metaDosCartoes(vendas, dia, per.cartoes, per.inicio, comissoes, per.pagamentos);
   const nome = nomeDoMes(mes);
 
   const porDia: BarraDoDia[] = [];
@@ -103,8 +105,8 @@ export function dadosDaArte(
   }
 
   let dinheiro: DinheiroNaArte | null = null;
-  if (parcelas && dia >= SALDO_DO_BANCO.date) {
-    const din = dinheiroNaConta({ dia, vendas, parcelas, comissoes, cartoes: [...CARTOES, ...contasDosFundos()], mediaPorDiaCents: m.mediaPorDiaCents, inicio: INICIO_META_CARTOES, frequencia: m.frequencia });
+  if (parcelas && dia >= per.saldo.date) {
+    const din = dinheiroNaConta({ dia, saldo: per.saldo, vendas, parcelas, comissoes, cartoes: [...per.cartoes, ...contasDosFundos(per.fundos)], mediaPorDiaCents: m.mediaPorDiaCents, inicio: per.inicio, frequencia: m.frequencia });
     const p = din.passos[0];
     if (p) {
       const inicio = p.noVencimentoCents - p.vendasAVistaCents - p.parcelasCents + p.comissoesCents;

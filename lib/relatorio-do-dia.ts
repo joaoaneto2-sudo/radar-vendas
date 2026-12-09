@@ -4,7 +4,8 @@ import { valorBrutoDoAtacado, valorVendido, type VendaLinha } from "./dashboard"
 import { mesDe, nomeDoMes, type DadosDaMeta } from "./meta-mensal";
 import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
-import { divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
+import { periodoDoCaixa } from "./periodo-do-caixa";
+import { FUNDOS_DA_VENDA, divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
 import { metaDosCartoes, comissoesDasDespesas, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga, type PagamentoFeito } from "./meta-cartoes";
 
 // Relatório do fim do dia que o Roberto posta no grupo do WhatsApp.
@@ -171,9 +172,10 @@ export function secaoDosCartoes(
   vendas: VendaDoRelatorio[],
   dia: string,
   comissoes: ComissaoPaga[] = [],
-  pagamentos: PagamentoFeito[] = PAGAMENTOS_FEITOS
+  pagamentos?: PagamentoFeito[]
 ): string[] {
-  const m = metaDosCartoes(vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, pagamentos);
+  const per = periodoDoCaixa(dia);
+  const m = metaDosCartoes(vendas, dia, per.cartoes, per.inicio, comissoes, pagamentos ?? per.pagamentos);
   const reaisR = (c: Cents) => formatCentsBRL(c).replace(/\u00a0/g, " ");
   const dias = (n: number) => `${n} dia${n === 1 ? "" : "s"} de venda`;
   const linhas = [
@@ -456,28 +458,34 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   linhas.push("");
 
   // --- Meta dos cartões
-  linhas.push(...secaoDosCartoes(dados.vendas, dia, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS));
+  linhas.push(...secaoDosCartoes(dados.vendas, dia, comissoes, dados.pagamentos));
   linhas.push("");
 
   // --- Para onde vai o que foi vendido (fundos e lucro), a partir de 30/11/2026
+  const per = periodoDoCaixa(dia);
   if (dia >= "2026-11-30") {
-    linhas.push(...secaoDaDivisao(divisaoDasVendas(dados.vendas, dia, comissoes), reais, dataBR));
+    if (per.mesFechado) {
+      const f = divisaoDasVendas(dados.vendas, per.mesFechado.fim, comissoes, FUNDOS_DA_VENDA, per.mesFechado.inicio);
+      linhas.push(`✅ *${per.mesFechado.nome} fechado:* vendido ${reais(f.vendidoCents)} (${f.vendas} vendas) · lucro ${reais(f.lucroCents)}. De 01/12 em diante, tudo começa do zero.`);
+      linhas.push("");
+    }
+    linhas.push(...secaoDaDivisao(divisaoDasVendas(dados.vendas, dia, comissoes, per.fundos, per.inicioDivisao), reais, dataBR));
     linhas.push("");
   }
 
   // --- Dinheiro na conta (o que cai de verdade)
   if (dados.saldo !== null) {
-    const mm = metaDosCartoes(dados.vendas, dia, CARTOES, INICIO_META_CARTOES, comissoes, dados.pagamentos ?? PAGAMENTOS_FEITOS);
+    const mm = metaDosCartoes(dados.vendas, dia, per.cartoes, per.inicio, comissoes, dados.pagamentos ?? per.pagamentos);
     const media = mm.mediaPorDiaCents;
     const din = dinheiroNaConta({
       dia,
-      saldo: dados.saldo,
+      saldo: dados.saldo ?? per.saldo,
       vendas: dados.vendas,
       parcelas: dados.aReceber,
       comissoes,
-      cartoes: [...CARTOES, ...contasDosFundos()],
+      cartoes: [...per.cartoes, ...contasDosFundos(per.fundos)],
       mediaPorDiaCents: media,
-      inicio: INICIO_META_CARTOES,
+      inicio: per.inicio,
       frequencia: mm.frequencia,
     });
     if (dados.saldo || dia >= din.saldo.date) {

@@ -1,4 +1,5 @@
 import { getPool, ensureSchema } from "@/lib/db";
+import { periodoDoCaixa } from "@/lib/periodo-do-caixa";
 import { formatCentsBRL, toCents } from "@/lib/finance/money";
 import { todayBR } from "@/lib/finance/dates";
 import { getFinanceSummary } from "@/lib/finance/load";
@@ -101,7 +102,8 @@ export default async function VisaoGeralPage({ searchParams }: { searchParams: {
   ]);
 
   const todas = vendasRes.rows as VendaLinha[];
-  const cartoes = metaDosCartoes(todas, hoje, CARTOES, INICIO_META_CARTOES, comissoesDasDespesas(despesasRes.rows), PAGAMENTOS_FEITOS);
+  const per = periodoDoCaixa(hoje);
+  const cartoes = metaDosCartoes(todas, hoje, per.cartoes, per.inicio, comissoesDasDespesas(despesasRes.rows), per.pagamentos);
   const doPeriodo = vendasDoPeriodo(todas, intervalo);
   const vendas = doPeriodo.filter((v) => v.price_tier !== "atacado");
 
