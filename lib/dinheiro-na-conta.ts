@@ -43,6 +43,7 @@ export interface PassoDoDinheiro {
 
 export interface DinheiroNaConta {
   saldo: SaldoDoBanco;
+  inicio: string; // vendas que contam desde este dia
   mediaPorDiaCents: Cents;
   parteAVista: number; // fração do vendido que foi à vista desde o início
   parteComissao: number; // comissão paga / vendido desde o início
@@ -109,7 +110,7 @@ export function dinheiroNaConta(dados: {
     caixa = depoisDePagarCents;
     desde = c.vence;
   }
-  return { saldo, mediaPorDiaCents: dados.mediaPorDiaCents, parteAVista, parteComissao, passos };
+  return { saldo, inicio: dados.inicio, mediaPorDiaCents: dados.mediaPorDiaCents, parteAVista, parteComissao, passos };
 }
 
 /** Linhas do relatório do dia. */
@@ -117,7 +118,7 @@ export function secaoDoDinheiro(d: DinheiroNaConta, reais: (c: Cents) => string,
   const l = [
     `🏦 *Dinheiro na conta ${d.saldo.conta}* (o que cai de verdade)`,
     `• Saldo informado em ${dataBR(d.saldo.date)}: ${reais(d.saldo.cents)}${d.saldo.cents < 0 ? " (limite do banco, cobra juros) 🔴" : ""}`,
-    `• Das vendas desde 01/11, ${Math.round(d.parteAVista * 100)}% foram à vista (Pix, débito, dinheiro); o resto entra em parcelas, uma por mês.`,
+    `• Das vendas desde ${dataBR(d.inicio)}, ${Math.round(d.parteAVista * 100)}% foram à vista (Pix, débito, dinheiro); o resto entra em parcelas, uma por mês.`,
   ];
   for (const p of d.passos) {
     l.push(
