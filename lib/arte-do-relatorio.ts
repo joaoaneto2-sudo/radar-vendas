@@ -1,3 +1,4 @@
+import { comprasForaDoLimite, nomeDoMesMaiusculo, vezesBR, diasParaPagarOsCartoes } from "./compras-de-mercadoria";
 import { formatCentsBRL, type Cents } from "./finance/money";
 import { periodoDoCaixa } from "./periodo-do-caixa";
 import { addDaysISO } from "./finance/dates";
@@ -54,6 +55,26 @@ export interface DadosDaArte {
   caixa: PontoDoCaixa[];
   dinheiro: DinheiroNaArte | null;
   semDiaFixo: boolean; // desde 30/11/2026 a Fernanda não tem dia fixo
+  alertaCompras: AlertaDeComprasNaArte[]; // quadro vermelho: compras acima dos 30% da recompra
+  diasCartoes: DiasCartoesNaArte | null; // quadro azul: dias de venda para pagar os cartões
+}
+
+export interface DiasCartoesNaArte {
+  falta: string;
+  ate: string;
+  media: string;
+  guardaPorDia: string;
+  diasSoComRecompra: number;
+  diasComTudo: number;
+}
+
+export interface AlertaDeComprasNaArte {
+  mes: string; // "NOVEMBRO"
+  vendido: string;
+  limite: string;
+  comprado: string;
+  excesso: string;
+  vezes: string;
 }
 
 export interface DinheiroNaArte {
@@ -126,7 +147,31 @@ export function dadosDaArte(
     }
   }
 
+  const alertaCompras: AlertaDeComprasNaArte[] = comprasForaDoLimite(vendas, dia).map((a) => ({
+    mes: nomeDoMesMaiusculo(a.mes),
+    vendido: reaisArte(a.vendidoCents),
+    limite: reaisArte(a.limiteCents),
+    comprado: reaisArte(a.compradoCents),
+    excesso: reaisArte(a.excessoCents),
+    vezes: vezesBR(a.vezes),
+  }));
+
+  const dc = diasParaPagarOsCartoes(vendas, dia);
+  const diasCartoes: DiasCartoesNaArte | null =
+    dc.faltaPagarCents > 0 && dc.diasSoComRecompra !== null && dc.diasComTudo !== null
+      ? {
+          falta: reaisArte(dc.faltaPagarCents),
+          ate: dc.ultimaParcela ? dataBR(dc.ultimaParcela) : "",
+          media: reaisArte(dc.mediaPorDiaCents),
+          guardaPorDia: reaisArte(dc.guardaPorDiaCents),
+          diasSoComRecompra: dc.diasSoComRecompra,
+          diasComTudo: dc.diasComTudo,
+        }
+      : null;
+
   return {
+    alertaCompras,
+    diasCartoes,
     dinheiro,
     semDiaFixo: dia >= SEM_DIA_FIXO_DESDE,
     titulo: `${DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()]}, ${dataBR(dia)}`,

@@ -47,8 +47,10 @@ function Bloco({ titulo, nota, children }: { titulo: string; nota?: string; chil
 export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: string | null; couro: string | null }) {
   const maxDia = Math.max(1, ...d.porDia.map((b) => b.cents));
   const maxCaixa = Math.max(1, ...d.caixa.map((c) => c.noVencimentoCents));
-  const ALT_DIA = 135;
-  const ALT_CAIXA = d.dinheiro ? 70 : 140;
+  const temAlerta = (d.alertaCompras ?? []).length > 0;
+  const temAzul = !!d.diasCartoes;
+  const ALT_DIA = temAlerta || temAzul ? (temAlerta && temAzul ? 40 : 70) : 135;
+  const ALT_CAIXA = d.dinheiro ? (temAlerta || temAzul ? 30 : 70) : 140;
 
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: P.fundo, color: P.tinta, fontFamily: SANS }}>
@@ -66,7 +68,29 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
       </div>
       <div style={{ display: "flex", height: 4, width: "100%", background: P.ouroVivo }} />
 
-      <div style={{ display: "flex", flexDirection: "column", padding: "22px 52px 0", gap: 14 }}>
+      <div style={{ display: "flex", flexDirection: "column", padding: temAlerta || temAzul ? "16px 52px 0" : "22px 52px 0", gap: temAlerta || temAzul ? 10 : 14 }}>
+        {/* ALERTA: compras acima dos 30% da recompra (quadro vermelho sólido, letras brancas maiúsculas) */}
+        {temAlerta ? (
+          <div style={{ display: "flex", flexDirection: "column", background: "#c4161c", borderRadius: 16, padding: "10px 22px", color: "#ffffff", textTransform: "uppercase" }}>
+            <div style={{ display: "flex", fontSize: 27, fontWeight: 700, letterSpacing: 1 }}>ALERTA: COMPRAS ERRADAS E SEM CRITÉRIO</div>
+            {d.alertaCompras.map((a) => (
+              <div key={a.mes} style={{ display: "flex", fontSize: 17, fontWeight: 700, marginTop: 3 }}>
+                {`${a.mes}: VENDEU ${a.vendido} · LIMITE 30% ${a.limite} · COMPROU ${a.comprado} · ${a.vezes}X O LIMITE`}
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {/* quadro azul: quantos dias de venda pagam os cartões */}
+        {d.diasCartoes ? (
+          <div style={{ display: "flex", flexDirection: "column", background: "#1d4ed8", borderRadius: 16, padding: "10px 22px", color: "#ffffff" }}>
+            <div style={{ display: "flex", fontSize: 23, fontWeight: 700, letterSpacing: 1 }}>{`FALTA PAGAR NOS CARTÕES: ${d.diasCartoes.falta} · ${d.diasCartoes.diasSoComRecompra} DIAS DE VENDA`}</div>
+            <div style={{ display: "flex", fontSize: 17, fontWeight: 700, marginTop: 3 }}>
+              {`Meta do dia ${d.diasCartoes.media} (média) · 30% guardado: ${d.diasCartoes.guardaPorDia}/dia · com todo o vendido: ${d.diasCartoes.diasComTudo} dias`}
+            </div>
+          </div>
+        ) : null}
+
         {/* números do dia */}
         <div style={{ display: "flex", gap: 16 }}>
           {[

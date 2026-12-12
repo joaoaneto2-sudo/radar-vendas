@@ -6,6 +6,7 @@ import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia }
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
 import { periodoDoCaixa } from "./periodo-do-caixa";
 import { secaoDasPerguntas } from "./perguntas-do-estoque";
+import { comprasForaDoLimite, secaoDoAlertaDeCompras, diasParaPagarOsCartoes, secaoDosDiasParaPagar } from "./compras-de-mercadoria";
 import { FUNDOS_DA_VENDA, divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
 import { metaDosCartoes, comissoesDasDespesas, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga, type PagamentoFeito } from "./meta-cartoes";
 
@@ -419,6 +420,18 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
     linhas.push("_Se alguma venda postada até esse horário não aparece aqui, avise._");
   }
   linhas.push("");
+
+  // --- Alerta de compras acima dos 30% da recompra (pedido do João em 12/12/2026)
+  const alerta = secaoDoAlertaDeCompras(comprasForaDoLimite(dados.vendas, dia), reais, dataBR);
+  if (alerta.length > 0) {
+    linhas.push(...alerta);
+    linhas.push("");
+  }
+  const diasCartoes = secaoDosDiasParaPagar(diasParaPagarOsCartoes(dados.vendas, dia), reais, dataBR);
+  if (diasCartoes.length > 0) {
+    linhas.push(...diasCartoes);
+    linhas.push("");
+  }
 
   // --- Hoje
   const comissoes = comissoesDasDespesas(dados.meta.despesas);
