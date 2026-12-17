@@ -168,3 +168,34 @@ describe("ler a venda postada no WhatsApp", () => {
     });
   });
 });
+
+describe("venda sem nome do cliente (16/12/2026)", () => {
+  const texto = `🚀 VENDA REALIZADA
+
+📆 Data da venda: 16/12
+🛍️ Tipo de venda: salão 
+⚜️ Vendedora: Fernanda
+
+💎 Descrição do produto
+Tipo da peça: Piersing 
+Fornecedor: Zarpelon
+
+
+💲 Valor da venda: 56,00
+💳 Forma de pagamento: cartão 
+
+📓 Dados do cliente
+Nome completo:
+Telefone/WhatsApp: 
+Aniversário:`;
+
+  it("entra como Cliente não informado, com aviso", () => {
+    const l = lerVendaDoWhatsapp(texto, "2026-12-16");
+    expect(l.ok).toBe(true);
+    if (!l.ok) return;
+    expect(l.venda.valor).toBe(56);
+    expect(l.venda.data).toBe("2026-12-16");
+    expect(l.venda.cliente.nome).toBe("Cliente não informado");
+    expect(l.venda.avisos.join(" ")).toContain("Nome do cliente não informado");
+  });
+});

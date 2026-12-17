@@ -165,6 +165,8 @@ function lerTelefone(t: string | null): string | null {
   return digitos.length >= 10 ? digitos : null;
 }
 
+export const SEM_NOME_DO_CLIENTE = "Cliente não informado";
+
 export function lerVendaDoWhatsapp(texto: string, dataDaMensagem: string): Leitura {
   if (!ehTextoDeVenda(texto)) return { ok: false, motivo: "Não é uma mensagem de VENDA REALIZADA." };
   const linhas = texto.split(/\r?\n/);
@@ -178,8 +180,11 @@ export function lerVendaDoWhatsapp(texto: string, dataDaMensagem: string): Leitu
   const valor = valorTexto ? lerValor(valorTexto.replace(/r\$/i, "")) : null;
   if (valor === null || valor <= 0) return { ok: false, motivo: "Valor da venda ausente ou inválido." };
 
-  const nome = campo(linhas, "nome completo", "nome", "cliente");
-  if (!nome) return { ok: false, motivo: "Nome do cliente ausente." };
+  // Venda sem nome do cliente (ex.: venda no salão) entra do mesmo jeito: o valor conta no fechamento.
+  // Pedido do João em 17/12/2026, depois que a venda de R$ 56 de 16/12 ficou fora do relatório.
+  const nomeInformado = campo(linhas, "nome completo", "nome", "cliente");
+  const nome = nomeInformado || SEM_NOME_DO_CLIENTE;
+  if (!nomeInformado) avisos.push("Nome do cliente não informado; lançado como \"Cliente não informado\".");
 
   const tipoOriginal = campo(linhas, "tipo de venda") ?? "";
   const { canal, modalidade } = tipoOriginal
