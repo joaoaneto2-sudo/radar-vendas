@@ -27,7 +27,7 @@ import {
   financePayload,
   type FinanceForm,
 } from "@/app/sale-finance-fields";
-import { NAO_INFORMADA, PIX_A_PRAZO, PIX_DIRETO_AO_FABRICANTE, centsOrZero } from "@/lib/sale-finance";
+import { NAO_INFORMADA, PIX_DIRETO_AO_FABRICANTE, temParcelasCombinadas, centsOrZero } from "@/lib/sale-finance";
 
 function todayISO(): string {
   const d = new Date();
@@ -148,7 +148,7 @@ export default function NovaVendaPage() {
     const client = clients.find((c) => c.id === form.client_id) || null;
 
     const atacado = finance.price_tier === "atacado";
-    const pixAPrazo = !atacado && form.payment_method === PIX_A_PRAZO;
+    const pixAPrazo = !atacado && temParcelasCombinadas(form.payment_method);
     const parcelasComValor = finance.payments.filter((p) => Number(p.amount) > 0);
 
     const payload = {
@@ -469,7 +469,7 @@ export default function NovaVendaPage() {
                     </span>
                   )}
                 </div>
-                {form.payment_method === PIX_A_PRAZO && (
+                {temParcelasCombinadas(form.payment_method) && (
                   <PixPlan
                     form={finance}
                     onChange={changeFinance}

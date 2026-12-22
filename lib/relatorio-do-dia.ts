@@ -302,6 +302,41 @@ export interface ParcelaDoRelatorio {
   due_date: string;
   amount: number | string;
   client_name?: string | null;
+  payment_method?: string | null; // "Fiado" entra também no controle do fiado
+  sale_date?: string | null; // AAAA-MM-DD da venda (para o controle do fiado)
+}
+
+/** Controle das vendas no fiado: o que cada cliente ainda deve, da venda mais antiga para a mais nova. */
+export function secaoDoFiado(aReceber: ParcelaDoRelatorio[], dia: string, reais: (c: Cents) => string, dataBR: (d: string) => string): string[] {
+  const abertas = aReceber
+    .filter((p) => p.payment_method === "Fiado")
+    .map((p) => ({ ...p, due_date: String(p.due_date).slice(0, 10), cents: toCents(p.amount) }));
+  const linhas = ["📒 *Fiado (vendas para pagar depois)*"];
+  if (abertas.length === 0) {
+    linhas.push("Nenhuma venda no fiado em aberto.");
+    return linhas;
+  }
+  const porCliente = new Map<string, { cents: Cents; venda: string; proxima: string }>();
+  for (const p of abertas) {
+    const nome = p.client_name || "Sem nome";
+    const venda = String(p.sale_date || p.due_date).slice(0, 10);
+    const atual = porCliente.get(nome);
+    if (!atual) porCliente.set(nome, { cents: p.cents, venda, proxima: p.due_date });
+    else {
+      atual.cents += p.cents;
+      if (venda < atual.venda) atual.venda = venda;
+      if (p.due_date < atual.proxima) atual.proxima = p.due_date;
+    }
+  }
+  const total = abertas.reduce((t, p) => t + p.cents, 0);
+  linhas.push(`Em aberto: ${reais(total)} (${porCliente.size} cliente${porCliente.size === 1 ? "" : "s"})`);
+  const clientes = [...porCliente.entries()].sort((a, b) => a[1].venda.localeCompare(b[1].venda));
+  for (const [nome, c] of clientes.slice(0, 10)) {
+    const atraso = c.proxima < dia ? " 🔴 atrasado" : "";
+    linhas.push(`• ${nome}: ${reais(c.cents)} (comprou ${dataBR(c.venda)}, combinado ${dataBR(c.proxima)})${atraso}`);
+  }
+  if (clientes.length > 10) linhas.push(`• e mais ${clientes.length - 10}`);
+  return linhas;
 }
 
 export interface DadosDoRelatorio {
@@ -536,6 +571,10 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
     if (proximas.length > 5) linhas.push(`• e mais ${proximas.length - 5}`);
   }
   if (atrasadas.length === 0 && proximas.length === 0) linhas.push("Nada vencido nem vencendo nos próximos 7 dias.");
+
+  // --- Fiado (pedido da Fernanda em 22/12)
+  linhas.push("");
+  linhas.push(...secaoDoFiado(dados.aReceber, dia, reais, dataBR));
 
   // --- Pendências de cadastro
   const semCusto = varejoMes.filter((v) => v.cost === null || v.cost === undefined || v.cost === "").length;

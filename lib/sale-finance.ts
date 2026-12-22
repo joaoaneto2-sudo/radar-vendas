@@ -23,6 +23,13 @@ export const PRICE_TIERS: { value: PriceTier; label: string; hint: string }[] = 
 ];
 
 export const PIX_A_PRAZO = "Pix a prazo";
+/** Venda no fiado: a cliente leva e paga depois (por quinzena, no fim do mês...). Tem parcelas como o Pix a prazo. */
+export const FIADO = "Fiado";
+
+/** Formas com parcelas combinadas (data e valor), guardadas como "a receber". */
+export function temParcelasCombinadas(forma: string | null | undefined): boolean {
+  return forma === PIX_A_PRAZO || forma === FIADO;
+}
 export const PIX_DIRETO_AO_FABRICANTE = "Pix direto ao fabricante";
 export const NAO_INFORMADA = "Não informada";
 

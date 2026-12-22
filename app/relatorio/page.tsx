@@ -21,7 +21,7 @@ import {
   financePayload,
   type FinanceForm,
 } from "@/app/sale-finance-fields";
-import { NAO_INFORMADA, PIX_A_PRAZO, PIX_DIRETO_AO_FABRICANTE, PRICE_TIERS, centsOrZero, commissionCents } from "@/lib/sale-finance";
+import { NAO_INFORMADA, PIX_DIRETO_AO_FABRICANTE, temParcelasCombinadas, PRICE_TIERS, centsOrZero, commissionCents } from "@/lib/sale-finance";
 import { formatCentsBRL, toCents } from "@/lib/finance/money";
 import { diasTrabalhados, doMes, nomeDoMes } from "@/lib/dias-trabalhados";
 import {
@@ -119,7 +119,7 @@ function EditModal({
     setError(null);
     try {
       const atacado = finance.price_tier === "atacado";
-      const pixAPrazo = !atacado && form.payment_method === PIX_A_PRAZO;
+      const pixAPrazo = !atacado && temParcelasCombinadas(form.payment_method);
       const parcelasComValor = finance.payments.filter((p) => Number(p.amount) > 0);
       const fabricante = manufacturers.find((m) => m.id === finance.manufacturer_id);
       const corpo = {
@@ -291,7 +291,7 @@ function EditModal({
                     ))}
                   </div>
                 </div>
-                {form.payment_method === PIX_A_PRAZO && (
+                {temParcelasCombinadas(form.payment_method) && (
                   <PixPlan
                     form={finance}
                     onChange={changeFinance}

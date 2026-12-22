@@ -1,4 +1,5 @@
-import { suggestPayments, type PriceTier } from "./sale-finance";
+import { FIADO, suggestPayments, type PriceTier } from "./sale-finance";
+import { addDaysISO } from "./finance/dates";
 import { lerValor } from "./receipts";
 import { lerData, semAcento } from "./import-vendas";
 
@@ -118,6 +119,7 @@ function lerPagamento(
   const t = semAcento(formaOriginal);
   const cartao = /cartao|credito/.test(t);
   const dia = /\bdia\b/.test(t) ? dataNoTexto(t, data) : null;
+  const fiado = /fiado|quinzen|fica devendo|ficou devendo|pagar depois|paga depois|vai pagar|vai acertar/.test(t);
 
   // "pagou no pix dia 04/11": já recebido, na data informada.
   if (dia && /\bpagou\b|\brecebid/.test(t)) {
@@ -131,9 +133,19 @@ function lerPagamento(
   if (dia) {
     if (cartao) avisos.push(`Cartão combinado para ${dia.split("-").reverse().join("/")}; lançado como a receber nessa data.`);
     return {
-      forma: cartao ? "Crédito" : "Pix a prazo",
+      forma: cartao ? "Crédito" : /fiado/.test(t) ? FIADO : "Pix a prazo",
       parcelas: cartao ? null : 1,
       pagamentos: [{ due_date: dia, amount: valor, status: "prevista", received_date: null }],
+    };
+  }
+  // "vai pagar por quinzena", "fiado", "fica devendo" sem data: fiado, a receber em 15 dias.
+  if (fiado && !cartao && !/(\d{1,2})\s*x\b/.test(t)) {
+    const vence = addDaysISO(data, 15);
+    avisos.push(`Venda no fiado sem data combinada; lançada para receber em ${vence.split("-").reverse().join("/")}. Ajuste no Relatório se for outra data.`);
+    return {
+      forma: FIADO,
+      parcelas: 1,
+      pagamentos: [{ due_date: vence, amount: valor, status: "prevista", received_date: null }],
     };
   }
 

@@ -198,11 +198,12 @@ export const PAYMENT_METHODS = [
   "Crédito",
   "Crédito parcelado",
   "Pix a prazo",
+  "Fiado",
   "Link de pagamento",
   "Não informada",
 ];
-export const INSTALLMENT_COUNT_METHODS = ["Crédito parcelado", "Pix a prazo"];
-export const INSTALLMENT_DATES_METHODS = ["Pix a prazo"];
+export const INSTALLMENT_COUNT_METHODS = ["Crédito parcelado", "Pix a prazo", "Fiado"];
+export const INSTALLMENT_DATES_METHODS = ["Pix a prazo", "Fiado"];
 
 export function formatDateBR(value?: string | Date | null): string {
   if (!value) return "-";

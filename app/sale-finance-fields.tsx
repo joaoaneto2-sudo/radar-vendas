@@ -5,7 +5,7 @@ import { formatBRL, formatDateBR, Manufacturer, Sale } from "@/lib/format";
 import { formatCentsBRL } from "@/lib/finance/money";
 import { INCENTIVE_KINDS, computeIncentive, type IncentiveKind, type IncentiveResult } from "@/lib/sale-incentive";
 import {
-  PIX_A_PRAZO,
+  temParcelasCombinadas,
   PRICE_TIERS,
   centsOrZero,
   commissionCents,
@@ -86,7 +86,7 @@ export function financePayload(f: FinanceForm, paymentMethod: string, listValue:
     payment_fee: atacado ? "0" : f.payment_fee,
     manufacturer_id: atacado ? f.manufacturer_id : null,
     stock_received_date: atacado ? f.stock_received_date : "",
-    payments: !atacado && paymentMethod === PIX_A_PRAZO ? f.payments : [],
+    payments: !atacado && temParcelasCombinadas(paymentMethod) ? f.payments : [],
   };
 }
 

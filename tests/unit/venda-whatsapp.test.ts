@@ -105,6 +105,18 @@ describe("ler a venda postada no WhatsApp", () => {
     expect(v.pagamentos).toEqual([{ due_date: "2026-11-30", amount: 70, status: "prevista", received_date: null }]);
   });
 
+  it("'vai pagar por quinzena' vira Fiado a receber em 15 dias (cliente fictícia)", () => {
+    const v = ler({ data: "07/11", forma: "vai pagar por quinzena", valor: "502,00" });
+    expect(v.forma).toBe("Fiado");
+    expect(v.pagamentos).toEqual([{ due_date: "2026-11-22", amount: 502, status: "prevista", received_date: null }]);
+  });
+
+  it("'fiado, vai pagar dia 30/11' vira Fiado na data combinada", () => {
+    const v = ler({ data: "07/11", forma: "fiado, vai pagar dia 30/11", valor: "80,00" });
+    expect(v.forma).toBe("Fiado");
+    expect(v.pagamentos).toEqual([{ due_date: "2026-11-30", amount: 80, status: "prevista", received_date: null }]);
+  });
+
   it("'pagou no pix dia 04/11' fica recebido na data em que pagou", () => {
     const v = ler({ data: "29/10", forma: "pagou no pix dia 04/11", valor: "600,00", custo: "623,00" });
     expect(v.pagamentos).toEqual([{ due_date: "2026-11-04", amount: 600, status: "recebida", received_date: "2026-11-04" }]);

@@ -252,4 +252,26 @@ describe("relatório do dia: ritmo do mês (meta R$ 1.000 por dia)", () => {
     });
     expect(texto).toContain("• Hoje: dia de folga, sem vendas");
   });
+
+  it("mostra o controle do fiado por cliente, com atraso (clientes fictícias)", () => {
+    const r = montarRelatorioDoDia(
+      dados({
+        aReceber: [
+          { due_date: "2026-11-01", amount: "200.00", client_name: "Cliente Teste A", payment_method: "Fiado", sale_date: "2026-10-20" },
+          { due_date: "2026-11-15", amount: "100.00", client_name: "Cliente Teste A", payment_method: "Fiado", sale_date: "2026-10-20" },
+          { due_date: "2026-11-22", amount: "502.00", client_name: "Cliente Teste B", payment_method: "Fiado", sale_date: "2026-11-07" },
+          { due_date: "2026-11-30", amount: "70.00", client_name: "Jassy", payment_method: "Pix a prazo", sale_date: "2026-11-01" },
+        ],
+      })
+    );
+    expect(r).toContain("📒 *Fiado (vendas para pagar depois)*");
+    expect(r).toMatch(/Em aberto: R\$ 802,00 \(2 clientes\)/);
+    expect(r).toMatch(/• Cliente Teste A: R\$ 300,00 \(comprou 20\/10, combinado 01\/11\) 🔴 atrasado/);
+    expect(r).toMatch(/• Cliente Teste B: R\$ 502,00 \(comprou 07\/11, combinado 22\/11\)/);
+    expect(r).not.toMatch(/• Jassy: R\$ 70,00 \(comprou/);
+  });
+
+  it("sem fiado em aberto, avisa que não há", () => {
+    expect(montarRelatorioDoDia(dados())).toContain("Nenhuma venda no fiado em aberto.");
+  });
 });

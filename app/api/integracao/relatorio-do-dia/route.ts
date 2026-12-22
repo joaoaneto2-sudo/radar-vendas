@@ -32,7 +32,8 @@ export async function GET(req: NextRequest) {
            LEFT JOIN products pr ON pr.id = s.product_id`
       ),
       db.query(
-        `SELECT to_char(p.due_date, 'YYYY-MM-DD') AS due_date, p.amount, s.client_name
+        `SELECT to_char(p.due_date, 'YYYY-MM-DD') AS due_date, p.amount, s.client_name,
+                s.payment_method, to_char(s.sale_date, 'YYYY-MM-DD') AS sale_date
            FROM sale_payments p JOIN sales s ON s.id = p.sale_id
           WHERE p.status = 'prevista' AND s.status = 'ativa' AND s.price_tier <> 'atacado'`
       ),
