@@ -23,6 +23,7 @@ import {
 } from "@/app/sale-finance-fields";
 import { NAO_INFORMADA, PIX_A_PRAZO, PIX_DIRETO_AO_FABRICANTE, PRICE_TIERS, centsOrZero, commissionCents } from "@/lib/sale-finance";
 import { formatCentsBRL, toCents } from "@/lib/finance/money";
+import { diasTrabalhados, doMes, nomeDoMes } from "@/lib/dias-trabalhados";
 import {
   NO_FILTERS,
   distinctValues,
@@ -440,6 +441,14 @@ export default function RelatorioPage() {
     return { value, cost, profit: value - cost, count: filtered.length, commission, wholesaleValue, wholesaleCount };
   }, [filtered]);
 
+  // Dias trabalhados (dia com venda). Com filtro de data, conta o período filtrado; sem filtro, o mês corrente.
+  const trabalho = useMemo(() => {
+    const semData = !filters.from && !filters.to;
+    const agora = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 7); // mês em Recife
+    const base = semData ? doMes(filtered, agora) : filtered;
+    return { ...diasTrabalhados(base), titulo: semData ? `Dias trabalhados em ${nomeDoMes(agora)}` : "Dias trabalhados no período" };
+  }, [filtered, filters.from, filters.to]);
+
   function handleSaved(updated: Sale) {
     setSales((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
     setEditing(null);
@@ -521,6 +530,11 @@ export default function RelatorioPage() {
             <div className="stat-tile">
               <div className="label">Vendas</div>
               <div className="value">{totals.count}</div>
+            </div>
+            <div className="stat-tile">
+              <div className="label">{trabalho.titulo}</div>
+              <div className="value">{trabalho.dias}</div>
+              <div className="stat-note">{`média de ${formatCentsBRL(trabalho.mediaPorDiaCents)} por dia`}</div>
             </div>
             <div className="stat-tile accent">
               <div className="label">Faturamento</div>
