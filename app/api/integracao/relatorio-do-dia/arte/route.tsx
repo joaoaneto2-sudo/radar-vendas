@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     `SELECT to_char(sale_date, 'YYYY-MM-DD') AS sale_date, sale_value, price_tier, status, payment_method FROM sales`
   );
   const parcelas = await db.query(
-    `SELECT to_char(p.due_date, 'YYYY-MM-DD') AS due_date, p.amount
+    `SELECT to_char(p.due_date, 'YYYY-MM-DD') AS due_date, p.amount, s.payment_method, s.client_name
        FROM sale_payments p JOIN sales s ON s.id = p.sale_id
       WHERE p.status = 'prevista' AND s.status = 'ativa' AND s.price_tier <> 'atacado'`
   );

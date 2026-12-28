@@ -1,11 +1,12 @@
 import { comprasForaDoLimite, nomeDoMesMaiusculo, vezesBR, diasParaPagarOsCartoes } from "./compras-de-mercadoria";
-import { formatCentsBRL, type Cents } from "./finance/money";
+import { formatCentsBRL, toCents, type Cents } from "./finance/money";
 import { periodoDoCaixa } from "./periodo-do-caixa";
 import { addDaysISO } from "./finance/dates";
 import { valorVendido, type VendaLinha } from "./dashboard";
 import { mesDe, nomeDoMes } from "./meta-mensal";
 import { SEM_DIA_FIXO_DESDE } from "./finance/dias-de-trabalho";
-import { contasDosFundos } from "./divisao-das-vendas";
+import { contasDosFundos, divisaoDasVendas } from "./divisao-das-vendas";
+import { semContasAPagar } from "./fechamento-enxuto";
 import { dinheiroNaConta, SALDO_DO_BANCO, type ParcelaAReceber } from "./dinheiro-na-conta";
 import { metaDosCartoes, CARTOES, INICIO_META_CARTOES, PAGAMENTOS_FEITOS, type ComissaoPaga } from "./meta-cartoes";
 
@@ -57,7 +58,26 @@ export interface DadosDaArte {
   semDiaFixo: boolean; // desde 30/11/2026 a Fernanda não tem dia fixo
   alertaCompras: AlertaDeComprasNaArte[]; // quadro vermelho: compras acima dos 30% da recompra
   diasCartoes: DiasCartoesNaArte | null; // quadro azul: dias de venda para pagar os cartões
+  enxuto: boolean; // sem contas a pagar (Fernanda, 28/12/2026)
+  receber: ReceberNaArte | null;
+  fundos: CaixaNaArte | null;
 }
+
+export interface ReceberNaArte {
+  fiado: string;
+  fiadoClientes: number;
+  atrasado: string;
+  proximos7: string;
+}
+
+export interface CaixaNaArte {
+  desde: string;
+  itens: { nome: string; valor: string }[]; // vendido, cada fundo, comissões
+  lucro: string;
+}
+
+/** Parcela prevista com os dados do fiado (a rota da arte manda; nos testes antigos não vem). */
+export type ParcelaDaArte = ParcelaAReceber & { payment_method?: string | null; client_name?: string | null };
 
 export interface DiasCartoesNaArte {
   falta: string;
@@ -95,7 +115,7 @@ export function dadosDaArte(
   vendas: VendaLinha[],
   dia: string,
   comissoes: ComissaoPaga[] = [],
-  parcelas: ParcelaAReceber[] | null = null
+  parcelas: ParcelaDaArte[] | null = null
 ): DadosDaArte {
   const ativa = (v: VendaLinha) => v.status !== "cancelada" && v.price_tier !== "atacado";
   const data = (v: VendaLinha) => String(v.sale_date).slice(0, 10);
@@ -105,6 +125,7 @@ export function dadosDaArte(
   const per = periodoDoCaixa(dia);
   const m = metaDosCartoes(vendas, dia, per.cartoes, per.inicio, comissoes, per.pagamentos);
   const nome = nomeDoMes(mes);
+  const enxuto = semContasAPagar(dia);
 
   const porDia: BarraDoDia[] = [];
   for (let d = `${mes}-01`; d <= dia; d = addDaysISO(d, 1)) {
@@ -117,7 +138,7 @@ export function dadosDaArte(
   }
 
   const caixa: PontoDoCaixa[] = [];
-  if (m.projecaoDoCaixa.length > 0) {
+  if (!enxuto && m.projecaoDoCaixa.length > 0) {
     const p0 = m.projecaoDoCaixa[0];
     caixa.push({ rotulo: "hoje", noVencimentoCents: p0.noVencimentoCents - p0.entraCents, depoisCents: null, paga: null });
     for (const p of m.projecaoDoCaixa) {
@@ -126,7 +147,7 @@ export function dadosDaArte(
   }
 
   let dinheiro: DinheiroNaArte | null = null;
-  if (parcelas && dia >= per.saldo.date) {
+  if (!enxuto && parcelas && dia >= per.saldo.date) {
     const din = dinheiroNaConta({ dia, saldo: per.saldo, vendas, parcelas, comissoes, cartoes: [...per.cartoes, ...contasDosFundos(per.fundos)], mediaPorDiaCents: m.mediaPorDiaCents, inicio: per.inicio, frequencia: m.frequencia });
     const p = din.passos[0];
     if (p) {
@@ -158,7 +179,7 @@ export function dadosDaArte(
 
   const dc = diasParaPagarOsCartoes(vendas, dia);
   const diasCartoes: DiasCartoesNaArte | null =
-    dc.faltaPagarCents > 0 && dc.diasSoComRecompra !== null && dc.diasComTudo !== null
+    !enxuto && dc.faltaPagarCents > 0 && dc.diasSoComRecompra !== null && dc.diasComTudo !== null
       ? {
           falta: reaisArte(dc.faltaPagarCents),
           ate: dc.ultimaParcela ? dataBR(dc.ultimaParcela) : "",
@@ -169,7 +190,35 @@ export function dadosDaArte(
         }
       : null;
 
+  let receber: ReceberNaArte | null = null;
+  let fundos: CaixaNaArte | null = null;
+  if (enxuto) {
+    const abertas = (parcelas ?? []).map((p) => ({ ...p, due: String(p.due_date).slice(0, 10), cents: toCents(p.amount) }));
+    const soma = (l: { cents: Cents }[]) => reaisArte(l.reduce((t, p) => t + p.cents, 0));
+    const fiado = abertas.filter((p) => p.payment_method === "Fiado");
+    const em7 = addDaysISO(dia, 7);
+    receber = {
+      fiado: soma(fiado),
+      fiadoClientes: new Set(fiado.map((p) => p.client_name || "Sem nome")).size,
+      atrasado: soma(abertas.filter((p) => p.due < dia)),
+      proximos7: soma(abertas.filter((p) => p.due >= dia && p.due <= em7)),
+    };
+    const dv = divisaoDasVendas(vendas, dia, comissoes, per.fundos, per.inicioDivisao);
+    fundos = {
+      desde: dataBR(dv.inicio),
+      itens: [
+        { nome: "Vendido", valor: reaisArte(dv.vendidoCents) },
+        ...dv.fundos.map((f) => ({ nome: `${f.nome} ${Math.round(f.parte * 100)}%`, valor: reaisArte(f.separadoCents) })),
+        ...(dv.comissoesCents > 0 ? [{ nome: "Comissões", valor: reaisArte(dv.comissoesCents) }] : []),
+      ],
+      lucro: reaisArte(dv.lucroCents),
+    };
+  }
+
   return {
+    enxuto,
+    receber,
+    fundos,
     alertaCompras,
     diasCartoes,
     dinheiro,

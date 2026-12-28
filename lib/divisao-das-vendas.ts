@@ -94,13 +94,19 @@ export function divisaoDasVendas(
 }
 
 /** Linhas do relatório do dia. */
-export function secaoDaDivisao(d: DivisaoDasVendas, reais: (c: Cents) => string, dataBR: (s: string) => string): string[] {
+export function secaoDaDivisao(
+  d: DivisaoDasVendas,
+  reais: (c: Cents) => string,
+  dataBR: (s: string) => string,
+  mostrarContas = true
+): string[] {
   const l = [
     `🧮 *Para onde vai o que foi vendido* (desde ${dataBR(d.inicio)})`,
     `• Vendido: ${reais(d.vendidoCents)} (${d.vendas} venda${d.vendas === 1 ? "" : "s"})`,
   ];
   for (const f of d.fundos) {
     l.push(`• ${f.nome} ${Math.round(f.parte * 100)}%: ${reais(f.separadoCents)}`);
+    if (!mostrarContas) continue;
     for (const c of f.contas) {
       if (c.paga) l.push(`  pagou ${c.nome} ${reais(c.cents)} em ${dataBR(c.vence)} → sobram ${reais(f.saldoCents)}`);
     }

@@ -125,6 +125,7 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
         </Bloco>
 
         {/* tabela: meta dos cartões */}
+        {!d.enxuto ? (
         <Bloco titulo="META DOS CARTÕES" nota="pela média, no vencimento às 20h">
           <div style={{ display: "flex", padding: "6px 0", borderBottom: `1px solid ${P.borda}`, fontSize: 17, fontWeight: 700, color: P.tintaFraca, letterSpacing: 1 }}>
             <div style={{ display: "flex", width: 230 }}>CARTÃO</div>
@@ -155,6 +156,43 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
             </div>
           ))}
         </Bloco>
+        ) : null}
+
+        {/* a receber: fiado, atrasado e próximos dias (fechamento sem contas a pagar) */}
+        {d.receber ? (
+          <Bloco titulo="A RECEBER" nota="parcelas e fiado ainda não pagos">
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+              {[
+                { r: `fiado (${d.receber.fiadoClientes} cliente${d.receber.fiadoClientes === 1 ? "" : "s"})`, v: d.receber.fiado, cor: P.couro },
+                { r: "atrasado (total)", v: d.receber.atrasado, cor: P.alerta },
+                { r: "próximos 7 dias", v: d.receber.proximos7, cor: P.salvia },
+              ].map((x) => (
+                <div key={x.r} style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+                  <div style={{ display: "flex", fontSize: 19, color: P.tintaSuave }}>{x.r}</div>
+                  <div style={{ display: "flex", fontFamily: SERIF, fontSize: 42, color: x.cor }}>{x.v}</div>
+                </div>
+              ))}
+            </div>
+          </Bloco>
+        ) : null}
+
+        {/* caixa: para onde vai o que foi vendido */}
+        {d.fundos ? (
+          <Bloco titulo="CAIXA E FUNDOS RESERVADOS" nota={`do que foi vendido desde ${d.fundos.desde}`}>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {d.fundos.itens.map((x) => (
+                <div key={x.nome} style={{ display: "flex", justifyContent: "space-between", padding: "9px 0", borderBottom: `1px solid ${P.borda}`, fontSize: 24 }}>
+                  <div style={{ display: "flex", color: P.tintaSuave }}>{x.nome}</div>
+                  <div style={{ display: "flex", color: P.couro, fontWeight: 700 }}>{x.valor}</div>
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12, padding: "8px 18px", borderRadius: 14, background: P.salviaSuave, color: P.salvia }}>
+                <div style={{ display: "flex", fontSize: 24, fontWeight: 700 }}>Lucro</div>
+                <div style={{ display: "flex", fontFamily: SERIF, fontSize: 42 }}>{d.fundos.lucro}</div>
+              </div>
+            </div>
+          </Bloco>
+        ) : null}
 
         {/* gráfico: projeção do caixa */}
         {d.caixa.length > 0 ? (

@@ -5,6 +5,7 @@ import { mesDe, nomeDoMes, type DadosDaMeta } from "./meta-mensal";
 import { SEM_DIA_FIXO_DESDE, frequenciaDeTrabalho, diasPrevistosPelaFrequencia } from "./finance/dias-de-trabalho";
 import { dinheiroNaConta, secaoDoDinheiro, type SaldoDoBanco } from "./dinheiro-na-conta";
 import { periodoDoCaixa } from "./periodo-do-caixa";
+import { semContasAPagar } from "./fechamento-enxuto";
 import { secaoDasPerguntas } from "./perguntas-do-estoque";
 import { comprasForaDoLimite, secaoDoAlertaDeCompras, diasParaPagarOsCartoes, secaoDosDiasParaPagar } from "./compras-de-mercadoria";
 import { FUNDOS_DA_VENDA, divisaoDasVendas, secaoDaDivisao, contasDosFundos } from "./divisao-das-vendas";
@@ -446,6 +447,7 @@ function diaDaSemana(d: string): string {
 export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   const { dia } = dados;
   const mes = mesDe(dia);
+  const enxuto = semContasAPagar(dia);
   const linhas: string[] = [];
   linhas.push(`📊 *RELATÓRIO DO DIA* · ${diaDaSemana(dia)}, ${dataBR(dia)}`);
   if (dados.geradoEm) linhas.push(`🕒 Dados até ${dataHoraRecife(dados.geradoEm)}`);
@@ -462,7 +464,7 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
     linhas.push(...alerta);
     linhas.push("");
   }
-  const diasCartoes = secaoDosDiasParaPagar(diasParaPagarOsCartoes(dados.vendas, dia), reais, dataBR);
+  const diasCartoes = enxuto ? [] : secaoDosDiasParaPagar(diasParaPagarOsCartoes(dados.vendas, dia), reais, dataBR);
   if (diasCartoes.length > 0) {
     linhas.push(...diasCartoes);
     linhas.push("");
@@ -507,8 +509,10 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   linhas.push("");
 
   // --- Meta dos cartões
-  linhas.push(...secaoDosCartoes(dados.vendas, dia, comissoes, dados.pagamentos));
-  linhas.push("");
+  if (!enxuto) {
+    linhas.push(...secaoDosCartoes(dados.vendas, dia, comissoes, dados.pagamentos));
+    linhas.push("");
+  }
 
   // --- Para onde vai o que foi vendido (fundos e lucro), a partir de 30/11/2026
   const per = periodoDoCaixa(dia);
@@ -518,12 +522,12 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
       linhas.push(`✅ *${per.mesFechado.nome} fechado:* vendido ${reais(f.vendidoCents)} (${f.vendas} vendas) · lucro ${reais(f.lucroCents)}. De 01/12 em diante, tudo começa do zero.`);
       linhas.push("");
     }
-    linhas.push(...secaoDaDivisao(divisaoDasVendas(dados.vendas, dia, comissoes, per.fundos, per.inicioDivisao), reais, dataBR));
+    linhas.push(...secaoDaDivisao(divisaoDasVendas(dados.vendas, dia, comissoes, per.fundos, per.inicioDivisao), reais, dataBR, !enxuto));
     linhas.push("");
   }
 
   // --- Dinheiro na conta (o que cai de verdade)
-  if (dados.saldo !== null) {
+  if (dados.saldo !== null && !enxuto) {
     const mm = metaDosCartoes(dados.vendas, dia, per.cartoes, per.inicio, comissoes, dados.pagamentos ?? per.pagamentos);
     const media = mm.mediaPorDiaCents;
     const din = dinheiroNaConta({
