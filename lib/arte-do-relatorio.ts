@@ -168,7 +168,7 @@ export function dadosDaArte(
     }
   }
 
-  const alertaCompras: AlertaDeComprasNaArte[] = comprasForaDoLimite(vendas, dia).map((a) => ({
+  const alertaCompras: AlertaDeComprasNaArte[] = (enxuto ? [] : comprasForaDoLimite(vendas, dia)).map((a) => ({
     mes: nomeDoMesMaiusculo(a.mes),
     vendido: reaisArte(a.vendidoCents),
     limite: reaisArte(a.limiteCents),

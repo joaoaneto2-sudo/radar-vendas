@@ -459,7 +459,7 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   linhas.push("");
 
   // --- Alerta de compras acima dos 30% da recompra (pedido do João em 12/12/2026)
-  const alerta = secaoDoAlertaDeCompras(comprasForaDoLimite(dados.vendas, dia), reais, dataBR);
+  const alerta = enxuto ? [] : secaoDoAlertaDeCompras(comprasForaDoLimite(dados.vendas, dia), reais, dataBR);
   if (alerta.length > 0) {
     linhas.push(...alerta);
     linhas.push("");

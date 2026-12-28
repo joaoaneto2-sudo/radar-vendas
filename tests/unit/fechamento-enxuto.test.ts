@@ -36,6 +36,13 @@ describe("fechamento sem contas a pagar", () => {
     expect(rel("2026-12-27")).toContain("Meta dos cartões");
   });
 
+  it("sai também o alerta de compras acima dos 30%, no texto e na arte", () => {
+    expect(rel("2026-12-27")).toContain("COMPRAS FEITAS DE FORMA ERRADA");
+    expect(rel("2026-12-28")).not.toContain("COMPRAS FEITAS DE FORMA ERRADA");
+    expect(dadosDaArte(vendas, "2026-12-27", [], aReceber).alertaCompras.length).toBeGreaterThan(0);
+    expect(dadosDaArte(vendas, "2026-12-28", [], aReceber).alertaCompras).toEqual([]);
+  });
+
   it("arte: troca cartões por a receber e fundos", () => {
     const d = dadosDaArte(vendas, "2026-12-28", [], aReceber);
     expect([d.diasCartoes, d.dinheiro, d.caixa]).toEqual([null, null, []]);
