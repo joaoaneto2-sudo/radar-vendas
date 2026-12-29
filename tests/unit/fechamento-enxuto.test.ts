@@ -26,6 +26,9 @@ describe("fechamento sem contas a pagar", () => {
     const t = rel("2026-12-28");
     expect(t).toMatch(/Dezembro até hoje:\* R\$\s1\.500,00 em 2 vendas/);
     expect(t).toContain("(2 dias de trabalho)");
+    expect(t).toContain("*Dias trabalhados:* 2");
+    expect(t).toMatch(/\*Média por dia:\* R\$\s750,00/);
+    expect(t).toMatch(/faltam 2 parcelas, a próxima de R\$\s200,00 em 02\/01 e a última em 20\/01/);
     expect(t).toMatch(/Em aberto: R\$\s500,00 \(1 cliente\)/);
     expect(t).toContain("💰 *A receber*");
     expect(t).toMatch(/Recompra 30%: R\$\s450,00/);

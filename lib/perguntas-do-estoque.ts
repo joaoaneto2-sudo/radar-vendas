@@ -6,10 +6,9 @@ export const PERGUNTAS_DO_ESTOQUE = {
   desde: "2026-12-08",
   ate: "2026-12-31",
   perguntas: [
-    "Você disse que comprou mais do que tinha declarado: de quais fornecedores, quantas peças e quanto custou cada compra? Se tiver nota ou print, manda aqui.",
-    "As peças das compras de 19/11 e 30/11 ainda não passaram pela validação: pode marcar no app de Validação de Estoque com V (tem) ou X (não tem)?",
+    "Sobre os R$ 12 mil de compras que você disse que não colocou no estoque: de quais fornecedores, quantas peças e quanto custou cada compra? Se tiver nota ou print, manda aqui.",
     "A Aliança com Moissanite (Catharina Degan) ainda está com você? Se estiver, manda uma foto dela.",
-    "Tem 11 peças que você marcou como \"tem\", mas o Radar mostra como vendidas. Elas estão com você ou foram vendidas?",
+    "Tem 8 peças que você marcou como \"tem\", mas o Radar mostra com quantidade zero: colar longo esmaltado (CO-017), anel com cristal bruto (AN-010), anel esmaltado branco (AN-011), brinco com cristal bruto (BR-005), bracelete em pedras (PU-005), anel folha orgânica e 2 anéis duplos. Elas estão mesmo com você?",
     "Tem alguma peça fora da loja (com cliente no consignado, separada para alguém ou emprestada)? Quais, e até quando?",
   ],
 };

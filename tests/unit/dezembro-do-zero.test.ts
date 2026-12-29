@@ -48,7 +48,7 @@ describe("perguntas do estoque no fim do relatório", () => {
   it("aparecem de 08/12 em diante, antes do rodapé", () => {
     const t = rel("2026-12-08");
     expect(t).toContain("❓ *Perguntas para a Fernanda (estoque)*");
-    expect(t).toMatch(/\n5\. Tem alguma peça fora da loja/);
+    expect(t).toMatch(/\n4\. Tem alguma peça fora da loja/);
     expect(t.indexOf("❓")).toBeLessThan(t.indexOf("_Enviado automaticamente"));
   });
   it("não aparecem antes", () => {

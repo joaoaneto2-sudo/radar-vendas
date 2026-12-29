@@ -317,24 +317,31 @@ export function secaoDoFiado(aReceber: ParcelaDoRelatorio[], dia: string, reais:
     linhas.push("Nenhuma venda no fiado em aberto.");
     return linhas;
   }
-  const porCliente = new Map<string, { cents: Cents; venda: string; proxima: string }>();
+  const porCliente = new Map<string, { cents: Cents; venda: string; parcelas: { due: string; cents: Cents }[] }>();
   for (const p of abertas) {
     const nome = p.client_name || "Sem nome";
     const venda = String(p.sale_date || p.due_date).slice(0, 10);
     const atual = porCliente.get(nome);
-    if (!atual) porCliente.set(nome, { cents: p.cents, venda, proxima: p.due_date });
+    if (!atual) porCliente.set(nome, { cents: p.cents, venda, parcelas: [{ due: p.due_date, cents: p.cents }] });
     else {
       atual.cents += p.cents;
       if (venda < atual.venda) atual.venda = venda;
-      if (p.due_date < atual.proxima) atual.proxima = p.due_date;
+      atual.parcelas.push({ due: p.due_date, cents: p.cents });
     }
   }
   const total = abertas.reduce((t, p) => t + p.cents, 0);
   linhas.push(`Em aberto: ${reais(total)} (${porCliente.size} cliente${porCliente.size === 1 ? "" : "s"})`);
   const clientes = [...porCliente.entries()].sort((a, b) => a[1].venda.localeCompare(b[1].venda));
   for (const [nome, c] of clientes.slice(0, 10)) {
-    const atraso = c.proxima < dia ? " 🔴 atrasado" : "";
-    linhas.push(`• ${nome}: ${reais(c.cents)} (comprou ${dataBR(c.venda)}, combinado ${dataBR(c.proxima)})${atraso}`);
+    const ps = [...c.parcelas].sort((a, b) => a.due.localeCompare(b.due));
+    const proxima = ps[0];
+    const atraso = proxima.due < dia ? " 🔴 atrasado" : "";
+    // Fiado em parcelas: o total não vence todo na primeira data, então mostra quantas são e a próxima.
+    const combinado =
+      ps.length === 1
+        ? `combinado ${dataBR(proxima.due)}`
+        : `faltam ${ps.length} parcelas, a próxima de ${reais(proxima.cents)} em ${dataBR(proxima.due)} e a última em ${dataBR(ps[ps.length - 1].due)}`;
+    linhas.push(`• ${nome}: ${reais(c.cents)} (comprou ${dataBR(c.venda)}, ${combinado})${atraso}`);
   }
   if (clientes.length > 10) linhas.push(`• e mais ${clientes.length - 10}`);
   return linhas;
@@ -505,6 +512,12 @@ export function montarRelatorioDoDia(dados: DadosDoRelatorio): string {
   const nome = nomeDoMes(mes);
   linhas.push(`📅 *${nome.charAt(0).toUpperCase() + nome.slice(1)} até hoje:* ${reais(vendidoMes)} em ${varejoMes.length} venda${varejoMes.length === 1 ? "" : "s"}`);
   if (atacadoMes > 0) linhas.push(`• Atacado no mês: ${reais(atacadoMes)}`);
+  // Dias trabalhados e média logo no começo (João, 29/12/2026).
+  if (enxuto) {
+    const ritmo = ritmoDoMesDiario(dados.vendas, dia);
+    linhas.push(`🗓️ *Dias trabalhados:* ${ritmo.diasTrabalhados}`);
+    linhas.push(`📊 *Média por dia:* ${reais(ritmo.mediaPorDiaCents)}`);
+  }
 
   linhas.push("");
 

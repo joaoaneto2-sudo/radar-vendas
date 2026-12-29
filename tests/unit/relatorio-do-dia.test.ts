@@ -266,7 +266,7 @@ describe("relatório do dia: ritmo do mês (meta R$ 1.000 por dia)", () => {
     );
     expect(r).toContain("📒 *Fiado (vendas para pagar depois)*");
     expect(r).toMatch(/Em aberto: R\$ 802,00 \(2 clientes\)/);
-    expect(r).toMatch(/• Cliente Teste A: R\$ 300,00 \(comprou 20\/10, combinado 01\/11\) 🔴 atrasado/);
+    expect(r).toMatch(/• Cliente Teste A: R\$ 300,00 \(comprou 20\/10, faltam 2 parcelas, a próxima de R\$ 200,00 em 01\/11 e a última em 15\/11\) 🔴 atrasado/);
     expect(r).toMatch(/• Cliente Teste B: R\$ 502,00 \(comprou 07\/11, combinado 22\/11\)/);
     expect(r).not.toMatch(/• Jassy: R\$ 70,00 \(comprou/);
   });

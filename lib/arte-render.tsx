@@ -49,8 +49,22 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
   const maxCaixa = Math.max(1, ...d.caixa.map((c) => c.noVencimentoCents));
   const temAlerta = (d.alertaCompras ?? []).length > 0;
   const temAzul = !!d.diasCartoes;
-  const ALT_DIA = temAlerta || temAzul ? (temAlerta && temAzul ? 40 : 70) : 135;
+  const ALT_DIA = d.enxuto ? 90 : temAlerta || temAzul ? (temAlerta && temAzul ? 40 : 70) : 135;
   const ALT_CAIXA = d.dinheiro ? (temAlerta || temAzul ? 30 : 70) : 140;
+
+  const claro = { fundo: P.cartao, cor: P.couro, nota: P.tintaSuave };
+  const hoje = { r: "HOJE", v: d.hojeValor, n: `${d.hojeVendas} venda${d.hojeVendas === 1 ? "" : "s"}`, fundo: P.couro, cor: P.ouroSuave, nota: P.ouroVivo };
+  const doMes = { r: d.mesNome.toUpperCase(), v: d.mesValor, n: `${d.mesVendas} vendas no mês`, ...claro };
+  // No fechamento enxuto, dias trabalhados e média por dia ganham quadros próprios (João, 29/12/2026).
+  const linhasDeNumeros = d.enxuto
+    ? [
+        [hoje, doMes],
+        [
+          { r: "DIAS TRABALHADOS", v: String(d.diasComVenda), n: `dias com venda em ${d.mesNome.toLowerCase()}`, ...claro },
+          { r: "MÉDIA POR DIA", v: d.media, n: "por dia trabalhado", ...claro },
+        ],
+      ]
+    : [[hoje, doMes, { r: "MÉDIA POR DIA", v: d.media, n: `${d.diasComVenda} dias com venda`, ...claro }]];
 
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: P.fundo, color: P.tinta, fontFamily: SANS }}>
@@ -92,12 +106,9 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
         ) : null}
 
         {/* números do dia */}
-        <div style={{ display: "flex", gap: 16 }}>
-          {[
-            { r: "HOJE", v: d.hojeValor, n: `${d.hojeVendas} venda${d.hojeVendas === 1 ? "" : "s"}`, fundo: P.couro, cor: P.ouroSuave, nota: P.ouroVivo },
-            { r: d.mesNome.toUpperCase(), v: d.mesValor, n: `${d.mesVendas} vendas no mês`, fundo: P.cartao, cor: P.couro, nota: P.tintaSuave },
-            { r: "MÉDIA POR DIA", v: d.media, n: `${d.diasComVenda} dias com venda`, fundo: P.cartao, cor: P.couro, nota: P.tintaSuave },
-          ].map((k) => (
+        {linhasDeNumeros.map((linha, i) => (
+        <div key={i} style={{ display: "flex", gap: 16 }}>
+          {linha.map((k) => (
             <div key={k.r} style={{ display: "flex", flexDirection: "column", flex: 1, background: k.fundo, border: `1px solid ${P.borda}`, borderRadius: 22, padding: "14px 22px" }}>
               <Rotulo cor={k.fundo === P.couro ? P.ouroVivo : P.ouro}>{k.r}</Rotulo>
               <div style={{ display: "flex", fontFamily: SERIF, fontSize: 46, color: k.cor, marginTop: 2 }}>{k.v}</div>
@@ -105,6 +116,7 @@ export function ArteDoFechamento({ d, logo, couro }: { d: DadosDaArte; logo: str
             </div>
           ))}
         </div>
+        ))}
 
         {/* gráfico: vendas por dia */}
         <Bloco titulo={`VENDAS POR DIA · ${d.mesNome.toUpperCase()}`} nota={d.semDiaFixo ? "dias sem venda em rosé" : "domingo e segunda em rosé"}>
